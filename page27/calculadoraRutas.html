@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RutaAR — Calculadora de Viaje</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #0f1528;
+    --bg3: #161d35;
+    --card: #1a2240;
+    --card2: #1f2a4a;
+    --accent: #f97316;
+    --accent2: #fb923c;
+    --blue: #3b82f6;
+    --blue2: #60a5fa;
+    --green: #22c55e;
+    --text: #e8ecf5;
+    --text2: #8896b3;
+    --border: #253050;
+    --border2: #2e3a5e;
+    --glow: rgba(249,115,22,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG TEXTURE */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 0%, rgba(59,130,246,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 100%, rgba(249,115,22,0.06) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative; z-index: 10;
+    padding: 28px 48px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--accent); }
+  .tagline {
+    font-size: 0.78rem; color: var(--text2);
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+
+  /* LAYOUT */
+  .main {
+    position: relative; z-index: 1;
+    max-width: 1200px; margin: 0 auto;
+    padding: 40px 24px 80px;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* PANEL */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .panel-header .icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--glow);
+    border: 1px solid rgba(249,115,22,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.95rem;
+    letter-spacing: -0.01em;
+  }
+  .panel-body { padding: 24px; }
+
+  /* FORM */
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block; font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text2); margin-bottom: 7px; font-weight: 500;
+  }
+  .field input, .field select {
+    width: 100%; padding: 11px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(249,115,22,0.12);
+  }
+  .field input::placeholder { color: var(--text2); opacity: 0.6; }
+  .field select option { background: var(--bg2); }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--accent);
+    margin-bottom: 14px; margin-top: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(to right, var(--border2), transparent);
+  }
+
+  /* TOGGLE */
+  .toggle-group {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .toggle-btn {
+    padding: 8px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text2);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .toggle-btn:hover { border-color: var(--accent); color: var(--text); }
+  .toggle-btn.active {
+    background: rgba(249,115,22,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* SLIDER */
+  .slider-wrap { display: flex; align-items: center; gap: 12px; }
+  .slider-wrap input[type=range] {
+    flex: 1; -webkit-appearance: none;
+    height: 4px; background: var(--border2);
+    border-radius: 2px; outline: none;
+    border: none; padding: 0;
+  }
+  .slider-wrap input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(249,115,22,0.5);
+  }
+  .slider-val {
+    font-size: 0.85rem; color: var(--accent);
+    font-weight: 600; min-width: 48px; text-align: right;
+  }
+
+  /* CHECKBOX */
+  .check-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px; cursor: pointer;
+  }
+  .check-row input[type=checkbox] {
+    width: 16px; height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .check-row span { font-size: 0.87rem; color: var(--text2); }
+
+  /* BTN */
+  .btn-calc {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    border: none; border-radius: 12px;
+    color: white; font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 1rem;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+    position: relative; overflow: hidden;
+    margin-top: 8px;
+  }
+  .btn-calc::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(to right, transparent, rgba(255,255,255,0.12), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.4s;
+  }
+  .btn-calc:hover::before { transform: translateX(100%); }
+  .btn-calc:hover { box-shadow: 0 8px 24px rgba(249,115,22,0.35); transform: translateY(-1px); }
+  .btn-calc:active { transform: translateY(0); }
+  .btn-calc:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* RESULTS PANEL */
+  .results-area { display: flex; flex-direction: column; gap: 24px; }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card-header {
+    padding: 16px 24px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .result-card-header h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem; font-weight: 700;
+  }
+  .badge {
+    margin-left: auto;
+    font-size: 0.72rem; padding: 3px 10px;
+    border-radius: 20px; font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .badge-green { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .badge-blue  { background: rgba(59,130,246,0.15); color: var(--blue2); border: 1px solid rgba(59,130,246,0.3); }
+  .badge-orange{ background: rgba(249,115,22,0.15); color: var(--accent); border: 1px solid rgba(249,115,22,0.3); }
+
+  .result-card-body { padding: 20px 24px; }
+
+  /* STAT GRID */
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 14px; margin-bottom: 20px;
+  }
+  .stat-box {
+    background: var(--bg2);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-box .val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.3rem;
+    color: var(--text); line-height: 1.2;
+  }
+  .stat-box .val.accent { color: var(--accent); }
+  .stat-box .val.green  { color: var(--green); }
+  .stat-box .val.blue   { color: var(--blue2); }
+  .stat-box .lbl {
+    font-size: 0.7rem; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-top: 4px;
+  }
+
+  /* ROUTE TIMELINE */
+  .route-timeline { position: relative; }
+  .stop {
+    display: flex; align-items: flex-start; gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .stop:last-child { border-bottom: none; }
+  .stop-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; flex-shrink: 0; margin-top: 2px;
+    font-weight: 700;
+  }
+  .stop-dot.origin    { background: rgba(34,197,94,0.2); border: 2px solid var(--green); color: var(--green); }
+  .stop-dot.dest      { background: rgba(249,115,22,0.2); border: 2px solid var(--accent); color: var(--accent); }
+  .stop-dot.rest      { background: rgba(59,130,246,0.2); border: 2px solid var(--blue2); color: var(--blue2); }
+  .stop-dot.fuel      { background: rgba(234,179,8,0.2); border: 2px solid #eab308; color: #eab308; }
+  .stop-dot.hotel     { background: rgba(168,85,247,0.2); border: 2px solid #a855f7; color: #a855f7; }
+  .stop-dot.toll      { background: rgba(239,68,68,0.2); border: 2px solid #ef4444; color: #ef4444; }
+  .stop-info { flex: 1; }
+  .stop-name { font-weight: 600; font-size: 0.9rem; margin-bottom: 2px; }
+  .stop-detail { font-size: 0.78rem; color: var(--text2); line-height: 1.4; }
+  .stop-cost {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.88rem;
+    color: var(--accent); text-align: right;
+    min-width: 70px;
+  }
+
+  /* TOTAL BAR */
+  .total-bar {
+    background: linear-gradient(135deg, rgba(249,115,22,0.12), rgba(251,146,60,0.08));
+    border: 1px solid rgba(249,115,22,0.3);
+    border-radius: 14px;
+    padding: 18px 22px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .total-bar .label {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text2);
+  }
+  .total-bar .amount {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem; font-weight: 800; color: var(--accent);
+  }
+
+  /* HOTEL LIST */
+  .hotel-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .hotel-item:last-child { border-bottom: none; }
+  .hotel-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: rgba(168,85,247,0.15);
+    border: 1px solid rgba(168,85,247,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .hotel-info h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 2px; }
+  .hotel-info p { font-size: 0.77rem; color: var(--text2); }
+  .hotel-price {
+    margin-left: auto;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.85rem; color: #a855f7;
+    text-align: right;
+  }
+  .hotel-price small { display: block; font-size: 0.65rem; color: var(--text2); font-family: 'DM Sans', sans-serif; font-weight: 400; }
+
+  /* LOADING */
+  .loading-wrap {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 40px; gap: 20px;
+  }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-size: 0.88rem; color: var(--text2);
+    text-align: center; line-height: 1.6;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 40px; gap: 16px;
+    text-align: center;
+  }
+  .empty-icon { font-size: 48px; opacity: 0.3; }
+  .empty-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 1.1rem;
+    color: var(--text2);
+  }
+  .empty-sub { font-size: 0.82rem; color: var(--text2); opacity: 0.7; max-width: 280px; }
+
+  /* AI RESPONSE */
+  .ai-text {
+    font-size: 0.88rem; line-height: 1.75;
+    color: var(--text2);
+    white-space: pre-wrap;
+  }
+  .ai-text strong { color: var(--text); }
+
+  /* ERROR */
+  .error-box {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-size: 0.85rem;
+    color: #fca5a5;
+    line-height: 1.6;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 860px) {
+    .main { grid-template-columns: 1fr; }
+    header { padding: 20px 20px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Ruta<span>AR</span></div>
+    <div class="tagline">Calculadora de viaje inteligente</div>
+  </div>
+  <div style="font-size:0.75rem;color:var(--text2);text-align:right;line-height:1.6">
+    Powered by IA<br>
+    <span style="color:var(--accent)">Argentina 🇦🇷</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- PANEL IZQUIERDO: CONFIGURACIÓN -->
+  <div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="icon">🗺️</div>
+        <div class="panel-title">Configurar Viaje</div>
+      </div>
+      <div class="panel-body">
+
+        <div class="section-title">Ruta</div>
+        <div class="field">
+          <label>Origen</label>
+          <input type="text" id="origen" placeholder="Ej: Belgrano, Buenos Aires" value="Belgrano, Buenos Aires">
+        </div>
+        <div class="field">
+          <label>Destino</label>
+          <input type="text" id="destino" placeholder="Ej: Bariloche, Río Negro" value="Bariloche, Río Negro">
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Fecha de salida</label>
+            <input type="date" id="fecha">
+          </div>
+          <div class="field">
+            <label>Viaje</label>
+            <select id="tipo_viaje">
+              <option value="ida_vuelta">Ida y vuelta</option>
+              <option value="solo_ida">Solo ida</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-title">Vehículo</div>
+        <div class="field">
+          <label>Marca / Modelo</label>
+          <input type="text" id="auto" placeholder="Ej: Toyota Corolla Híbrido" value="Toyota Corolla Híbrido">
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Tipo de motor</label>
+            <select id="motor">
+              <option value="hibrido">Híbrido</option>
+              <option value="nafta">Nafta</option>
+              <option value="diesel">Diésel</option>
+              <option value="electrico">Eléctrico</option>
+              <option value="gnc">GNC</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Transmisión</label>
+            <select id="transmision">
+              <option value="automatica">Automática</option>
+              <option value="manual">Manual</option>
+              <option value="cvt">CVT</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Consumo estimado (L/100km o km/kWh)</label>
+          <div class="slider-wrap">
+            <input type="range" id="consumo" min="3" max="18" value="6" step="0.5">
+            <span class="slider-val" id="consumo_val">6.0 L/100km</span>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Año del vehículo</label>
+            <input type="number" id="anio" value="2023" min="1990" max="2026">
+          </div>
+          <div class="field">
+            <label>Pasajeros</label>
+            <select id="pasajeros">
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-title">Combustible</div>
+        <div class="row-2">
+          <div class="field">
+            <label>Tipo</label>
+            <select id="tipo_comb">
+              <option value="nafta_premium">Nafta Premium</option>
+              <option value="nafta_super">Nafta Super</option>
+              <option value="diesel">Diésel</option>
+              <option value="gnc">GNC (m³)</option>
+              <option value="electrico">Electricidad</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Precio por litro ($ARS)</label>
+            <input type="number" id="precio_comb" value="1200" min="100" step="50">
+          </div>
+        </div>
+
+        <div class="section-title">Preferencias</div>
+        <label class="check-row">
+          <input type="checkbox" id="chk_hoteles" checked>
+          <span>Incluir paradas en hotel</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk_peajes" checked>
+          <span>Calcular peajes</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk_descanso" checked>
+          <span>Respetar tiempos de descanso</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk_paradas" checked>
+          <span>Paradas para estirar piernas</span>
+        </label>
+
+        <div class="field" id="hotel_cat_wrap">
+          <label>Categoría hotel</label>
+          <div class="toggle-group" id="hotel_cat">
+            <button class="toggle-btn" data-val="economico">⭐ Económico</button>
+            <button class="toggle-btn active" data-val="3estrellas">⭐⭐⭐ 3 estrellas</button>
+            <button class="toggle-btn" data-val="4estrellas">⭐⭐⭐⭐ 4+ estrellas</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Presupuesto diario aproximado ($ARS)</label>
+          <input type="number" id="presupuesto" value="50000" step="5000" min="0">
+        </div>
+
+        <button class="btn-calc" id="btn_calcular" onclick="calcular()">
+          🚗 Calcular Viaje Completo
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DERECHO: RESULTADOS -->
+  <div class="results-area" id="results">
+    <div class="result-card">
+      <div class="result-card-body">
+        <div class="empty-state">
+          <div class="empty-icon">🛣️</div>
+          <div class="empty-title">Listo para planificar</div>
+          <div class="empty-sub">Completá los datos del viaje y presioná "Calcular" para obtener un plan detallado con combustible, hoteles, peajes y paradas.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// --- INIT ---
+document.getElementById('fecha').valueAsDate = new Date(Date.now() + 7*24*3600*1000);
+
+// SLIDER
+const consumoInput = document.getElementById('consumo');
+const consumoVal   = document.getElementById('consumo_val');
+consumoInput.addEventListener('input', () => {
+  consumoVal.textContent = parseFloat(consumoInput.value).toFixed(1) + ' L/100km';
+});
+
+// TOGGLE
+document.querySelectorAll('.toggle-group').forEach(grp => {
+  grp.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      grp.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+});
+
+// SHOW/HIDE hotel category
+document.getElementById('chk_hoteles').addEventListener('change', function() {
+  document.getElementById('hotel_cat_wrap').style.opacity = this.checked ? '1' : '0.4';
+});
+
+// --- CALCULAR ---
+async function calcular() {
+  const btn = document.getElementById('btn_calcular');
+  btn.disabled = true;
+
+  // Recolectar datos
+  const origen      = document.getElementById('origen').value.trim() || 'Buenos Aires';
+  const destino     = document.getElementById('destino').value.trim() || 'Bariloche';
+  const auto        = document.getElementById('auto').value.trim() || 'Toyota Corolla';
+  const motor       = document.getElementById('motor').value;
+  const transmision = document.getElementById('transmision').value;
+  const consumo     = document.getElementById('consumo').value;
+  const anio        = document.getElementById('anio').value;
+  const pasajeros   = document.getElementById('pasajeros').value;
+  const tipo_comb   = document.getElementById('tipo_comb').value;
+  const precio_comb = document.getElementById('precio_comb').value;
+  const tipo_viaje  = document.getElementById('tipo_viaje').value;
+  const hoteles     = document.getElementById('chk_hoteles').checked;
+  const peajes      = document.getElementById('chk_peajes').checked;
+  const descanso    = document.getElementById('chk_descanso').checked;
+  const paradas     = document.getElementById('chk_paradas').checked;
+  const hotel_cat   = document.querySelector('.toggle-group #hotel_cat .active')?.dataset.val
+                   || document.querySelector('#hotel_cat .active')?.dataset.val
+                   || '3estrellas';
+  const presupuesto = document.getElementById('presupuesto').value;
+
+  // Mostrar loading
+  document.getElementById('results').innerHTML = `
+    <div class="result-card">
+      <div class="result-card-body">
+        <div class="loading-wrap">
+          <div class="spinner"></div>
+          <div class="loading-text">
+            Calculando ruta de <strong style="color:var(--text)">${origen}</strong> a <strong style="color:var(--text)">${destino}</strong>...<br>
+            Esto puede tardar unos segundos.
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  // --- PROMPT ---
+  const hotelCatLabel = {
+    'economico': 'económico (hostel o hotel simple, ~$25.000-35.000 ARS/noche)',
+    '3estrellas': '3 estrellas (~$45.000-70.000 ARS/noche)',
+    '4estrellas': '4+ estrellas (~$90.000-150.000 ARS/noche)'
+  }[hotel_cat] || '3 estrellas';
+
+  const motorLabel = {
+    'hibrido': 'Híbrido (nafta+eléctrico)',
+    'nafta': 'Nafta',
+    'diesel': 'Diésel',
+    'electrico': 'Eléctrico 100%',
+    'gnc': 'GNC (gas natural comprimido)'
+  }[motor] || motor;
+
+  const prompt = `Sos un experto en planificación de viajes en ruta por Argentina. Tu tarea es calcular el viático completo para el siguiente viaje. Respondé en JSON puro (sin markdown, sin backticks, sin texto extra antes o después, empezando directo con {).
+
+DATOS DEL VIAJE:
+- Origen: ${origen}
+- Destino: ${destino}
+- Tipo de viaje: ${tipo_viaje === 'ida_vuelta' ? 'Ida y vuelta' : 'Solo ida'}
+- Vehículo: ${auto} (${anio})
+- Motor: ${motorLabel}
+- Transmisión: ${transmision}
+- Consumo: ${consumo} L/100km
+- Combustible: ${tipo_comb.replace('_', ' ')} a $${precio_comb} ARS/litro
+- Pasajeros: ${pasajeros}
+- Incluir hoteles: ${hoteles ? 'SÍ, categoría ' + hotelCatLabel : 'NO'}
+- Calcular peajes: ${peajes ? 'SÍ' : 'NO'}
+- Respetar descanso: ${descanso ? 'SÍ (máx 2h conducción sin pausa, máx 8h por día)' : 'NO'}
+- Paradas para estirar piernas: ${paradas ? 'SÍ' : 'NO'}
+- Presupuesto diario estimado: $${presupuesto} ARS
+
+Calculá la distancia real en km de ${origen} a ${destino} por ruta (RN3, RN40, etc según corresponda en Argentina), el tiempo estimado de manejo, y devolvé un JSON con esta estructura exacta:
+
+{
+  "resumen": {
+    "distancia_km": 1600,
+    "distancia_total_km": 3200,
+    "horas_manejo": 18,
+    "dias_viaje": 2,
+    "ruta_principal": "RN3 / RN40",
+    "descripcion": "texto breve descripción del trayecto y condiciones"
+  },
+  "combustible": {
+    "litros_necesarios": 96,
+    "costo_total_ars": 115200,
+    "litros_vuelta": 96,
+    "costo_vuelta_ars": 115200,
+    "recomendacion_carga": "texto con recomendación de dónde cargar en ruta"
+  },
+  "peajes": [
+    { "nombre": "Peaje Retiro", "km": 5, "costo_ars": 1200 }
+  ],
+  "costo_total_peajes_ars": 8000,
+  "costo_total_peajes_vuelta_ars": 8000,
+  "paradas": [
+    {
+      "tipo": "origen|destino|descanso|combustible|hotel|piernas",
+      "nombre": "Nombre del lugar",
+      "km_desde_origen": 0,
+      "hora_estimada": "08:00",
+      "duracion_min": 0,
+      "descripcion": "texto",
+      "costo_ars": 0
+    }
+  ],
+  "hoteles": [
+    {
+      "ciudad": "nombre ciudad",
+      "hotel_sugerido": "nombre hotel real o tipo de hotel",
+      "noche": 1,
+      "precio_estimado_ars": 65000,
+      "descripcion": "texto"
+    }
+  ],
+  "resumen_costos": {
+    "combustible_ida": 115200,
+    "combustible_vuelta": 115200,
+    "peajes_ida": 8000,
+    "peajes_vuelta": 8000,
+    "hoteles_total": 130000,
+    "comidas_estimadas": 40000,
+    "imprevistos": 20000,
+    "total_general": 436400
+  },
+  "consejos": ["consejo 1", "consejo 2", "consejo 3"]
+}
+
+Usá precios REALES y actuales de Argentina (2024-2025). Las distancias deben ser correctas geográficamente. Los peajes deben ser los reales de las rutas argentinas. Los hoteles deben ser reales o representativos de las ciudades intermedias. Las paradas de descanso deben tener localidades reales en ruta.`;
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 4000,
+        system: "Sos un experto en rutas y viajes por Argentina. Respondés SIEMPRE en JSON puro, sin markdown, sin texto extra, comenzando directo con { y terminando con }.",
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await response.json();
+    let text = data.content?.map(i => i.text || "").join("") || "";
+    text = text.replace(/```json|```/g, "").trim();
+    // extraer JSON entre { y }
+    const start = text.indexOf('{');
+    const end   = text.lastIndexOf('}');
+    if (start === -1 || end === -1) throw new Error("Respuesta inválida de la IA");
+    const json = JSON.parse(text.slice(start, end+1));
+
+    renderResultados(json, origen, destino, tipo_viaje, auto);
+
+  } catch(err) {
+    document.getElementById('results').innerHTML = `
+      <div class="result-card">
+        <div class="result-card-body">
+          <div class="error-box">
+            ⚠️ <strong>Error al calcular el viaje:</strong><br>${err.message}<br><br>
+            Verificá tu conexión e intentá nuevamente.
+          </div>
+        </div>
+      </div>`;
+  }
+
+  btn.disabled = false;
+}
+
+// --- RENDER ---
+function fmt(n) {
+  return new Intl.NumberFormat('es-AR', {maximumFractionDigits:0}).format(n || 0);
+}
+function fmtARS(n) { return '$' + fmt(n); }
+
+function renderResultados(d, origen, destino, tipo_viaje, auto) {
+  const r = d.resumen || {};
+  const c = d.combustible || {};
+  const rc = d.resumen_costos || {};
+  const paradas = d.paradas || [];
+  const hoteles = d.hoteles || [];
+  const peajes  = d.peajes || [];
+  const consejos= d.consejos || [];
+  const esIdaVuelta = tipo_viaje === 'ida_vuelta';
+
+  let html = '';
+
+  // ---- CARD 1: RESUMEN ----
+  html += `
+  <div class="result-card" style="animation-delay:0s">
+    <div class="result-card-header">
+      <span>🗺️</span>
+      <h3>Resumen del Viaje</h3>
+      <span class="badge badge-blue">${r.ruta_principal || ''}</span>
+    </div>
+    <div class="result-card-body">
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="val blue">${fmt(r.distancia_km)} km</div>
+          <div class="lbl">Distancia ida</div>
+        </div>
+        <div class="stat-box">
+          <div class="val">${r.horas_manejo || '—'} hs</div>
+          <div class="lbl">Tiempo de manejo</div>
+        </div>
+        <div class="stat-box">
+          <div class="val accent">${r.dias_viaje || '—'} días</div>
+          <div class="lbl">Duración estimada</div>
+        </div>
+      </div>
+      ${r.descripcion ? `<div style="font-size:0.84rem;color:var(--text2);line-height:1.6;margin-top:4px">${r.descripcion}</div>` : ''}
+    </div>
+  </div>`;
+
+  // ---- CARD 2: RUTA Y PARADAS ----
+  if (paradas.length) {
+    const tipoIcono = {
+      'origen': '🏠', 'destino': '🏁',
+      'descanso': '☕', 'combustible': '⛽',
+      'hotel': '🏨', 'piernas': '🦵'
+    };
+    const tipoDot = {
+      'origen':'origin','destino':'dest',
+      'descanso':'rest','combustible':'fuel',
+      'hotel':'hotel','piernas':'rest'
+    };
+    let paradasHtml = paradas.map(p => `
+      <div class="stop">
+        <div class="stop-dot ${tipoDot[p.tipo] || 'rest'}">${tipoIcono[p.tipo] || '📍'}</div>
+        <div class="stop-info">
+          <div class="stop-name">${p.nombre}</div>
+          <div class="stop-detail">${p.km_desde_origen} km · ${p.hora_estimada || ''}${p.duracion_min ? ` · ${p.duracion_min} min` : ''}<br>${p.descripcion || ''}</div>
+        </div>
+        ${p.costo_ars ? `<div class="stop-cost">${fmtARS(p.costo_ars)}</div>` : '<div class="stop-cost" style="color:var(--text2);font-size:0.75rem">—</div>'}
+      </div>`).join('');
+
+    html += `
+    <div class="result-card" style="animation-delay:0.08s">
+      <div class="result-card-header">
+        <span>📍</span>
+        <h3>Ruta Detallada${esIdaVuelta ? ' (Ida)' : ''}</h3>
+        <span class="badge badge-green">${paradas.length} paradas</span>
+      </div>
+      <div class="result-card-body">
+        <div class="route-timeline">${paradasHtml}</div>
+      </div>
+    </div>`;
+  }
+
+  // ---- CARD 3: COMBUSTIBLE ----
+  html += `
+  <div class="result-card" style="animation-delay:0.12s">
+    <div class="result-card-header">
+      <span>⛽</span>
+      <h3>Combustible</h3>
+      <span class="badge badge-orange">Calculado</span>
+    </div>
+    <div class="result-card-body">
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="val accent">${fmt(c.litros_necesarios)} L</div>
+          <div class="lbl">Ida</div>
+        </div>
+        ${esIdaVuelta ? `<div class="stat-box"><div class="val accent">${fmt(c.litros_vuelta)} L</div><div class="lbl">Vuelta</div></div>` : ''}
+        <div class="stat-box">
+          <div class="val green">${fmtARS(esIdaVuelta ? (c.costo_total_ars||0) + (c.costo_vuelta_ars||0) : c.costo_total_ars)}</div>
+          <div class="lbl">Costo total</div>
+        </div>
+      </div>
+      ${c.recomendacion_carga ? `<div style="font-size:0.83rem;color:var(--text2);line-height:1.6;background:var(--bg2);border-radius:10px;padding:12px 14px;border:1px solid var(--border2);margin-top:4px">💡 ${c.recomendacion_carga}</div>` : ''}
+    </div>
+  </div>`;
+
+  // ---- CARD 4: PEAJES ----
+  if (peajes.length && d.costo_total_peajes_ars) {
+    let peajesHtml = peajes.map(p => `
+      <div class="stop">
+        <div class="stop-dot toll">🛣️</div>
+        <div class="stop-info">
+          <div class="stop-name">${p.nombre}</div>
+          <div class="stop-detail">km ${p.km}</div>
+        </div>
+        <div class="stop-cost">${fmtARS(p.costo_ars)}</div>
+      </div>`).join('');
+
+    html += `
+    <div class="result-card" style="animation-delay:0.16s">
+      <div class="result-card-header">
+        <span>🛣️</span>
+        <h3>Peajes</h3>
+        <span class="badge badge-blue">${peajes.length} peajes</span>
+      </div>
+      <div class="result-card-body">
+        ${peajesHtml}
+        <div class="total-bar" style="margin-top:14px">
+          <span class="label">Total peajes${esIdaVuelta ? ' (ida + vuelta)' : ''}</span>
+          <span class="amount">${fmtARS(esIdaVuelta ? (d.costo_total_peajes_ars||0)+(d.costo_total_peajes_vuelta_ars||0) : d.costo_total_peajes_ars)}</span>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ---- CARD 5: HOTELES ----
+  if (hoteles.length) {
+    let hotelesHtml = hoteles.map(h => `
+      <div class="hotel-item">
+        <div class="hotel-icon">🏨</div>
+        <div class="hotel-info">
+          <h4>${h.hotel_sugerido}</h4>
+          <p>${h.ciudad} · Noche ${h.noche}</p>
+          <p style="margin-top:3px;font-size:0.75rem">${h.descripcion || ''}</p>
+        </div>
+        <div class="hotel-price">
+          ${fmtARS(h.precio_estimado_ars)}
+          <small>por noche</small>
+        </div>
+      </div>`).join('');
+
+    html += `
+    <div class="result-card" style="animation-delay:0.2s">
+      <div class="result-card-header">
+        <span>🏨</span>
+        <h3>Hoteles Sugeridos</h3>
+        <span class="badge" style="background:rgba(168,85,247,0.15);color:#c084fc;border:1px solid rgba(168,85,247,0.3)">${hoteles.length} noches</span>
+      </div>
+      <div class="result-card-body">
+        ${hotelesHtml}
+      </div>
+    </div>`;
+  }
+
+  // ---- CARD 6: RESUMEN DE COSTOS ----
+  const costos = [
+    { label: 'Combustible ida', val: rc.combustible_ida },
+    esIdaVuelta ? { label: 'Combustible vuelta', val: rc.combustible_vuelta } : null,
+    { label: 'Peajes' + (esIdaVuelta ? ' (ida y vuelta)' : ''), val: esIdaVuelta ? (rc.peajes_ida||0)+(rc.peajes_vuelta||0) : rc.peajes_ida },
+    { label: 'Hoteles', val: rc.hoteles_total },
+    { label: 'Comidas estimadas', val: rc.comidas_estimadas },
+    { label: 'Imprevistos', val: rc.imprevistos },
+  ].filter(Boolean);
+
+  let costosRows = costos.map(c => `
+    <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:0.85rem">
+      <span style="color:var(--text2)">${c.label}</span>
+      <span style="font-weight:600">${fmtARS(c.val)}</span>
+    </div>`).join('');
+
+  html += `
+  <div class="result-card" style="animation-delay:0.24s">
+    <div class="result-card-header">
+      <span>💰</span>
+      <h3>Resumen de Costos</h3>
+      <span class="badge badge-orange">Total estimado</span>
+    </div>
+    <div class="result-card-body">
+      ${costosRows}
+      <div class="total-bar" style="margin-top:16px">
+        <span class="label">TOTAL VIAJE COMPLETO</span>
+        <span class="amount">${fmtARS(rc.total_general)}</span>
+      </div>
+      ${parseInt(document.getElementById('pasajeros').value) > 1 ? `
+      <div style="text-align:center;margin-top:12px;font-size:0.8rem;color:var(--text2)">
+        Por persona: <strong style="color:var(--green)">${fmtARS(Math.round((rc.total_general||0)/parseInt(document.getElementById('pasajeros').value)))}</strong>
+      </div>` : ''}
+    </div>
+  </div>`;
+
+  // ---- CARD 7: CONSEJOS ----
+  if (consejos.length) {
+    html += `
+    <div class="result-card" style="animation-delay:0.28s">
+      <div class="result-card-header">
+        <span>💡</span>
+        <h3>Consejos para el Viaje</h3>
+      </div>
+      <div class="result-card-body">
+        ${consejos.map(c => `
+          <div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.84rem;color:var(--text2);line-height:1.5">
+            <span style="color:var(--accent);flex-shrink:0">→</span>
+            <span>${c}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('results').innerHTML = html;
+}
+
+// Inicializar toggle hotel_cat buscando dentro del id correcto
+document.addEventListener('DOMContentLoaded', function() {
+  const grp = document.getElementById('hotel_cat');
+  if (grp) {
+    grp.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        grp.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+  }
+});
+</script>
+</body>
+</html>
