@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HorizonRide — Private Transfers · Argentina</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+
+<!-- ════════════════════════════════════════
+  GOOGLE AUTH SETUP — INSTRUCCIONES:
+  1. Ir a https://console.firebase.google.com
+  2. Crear proyecto → Authentication → Sign-in method → Google
+  3. Copiar tu "Web API Key" y "authDomain" del proyecto
+  4. Reemplazar los valores en firebaseConfig abajo
+  5. En "Authorized domains" agregar tu dominio de Vercel
+════════════════════════════════════════ -->
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged }
+    from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+
+  // ▼▼▼ REEMPLAZÁ ESTOS VALORES CON LOS DE TU PROYECTO FIREBASE ▼▼▼
+  const firebaseConfig = {
+    apiKey:            "TU_API_KEY",
+    authDomain:        "TU_PROJECT.firebaseapp.com",
+    projectId:         "TU_PROJECT_ID",
+    storageBucket:     "TU_PROJECT.appspot.com",
+    messagingSenderId: "TU_SENDER_ID",
+    appId:             "TU_APP_ID"
+  };
+  // ▲▲▲ ——————————————————————————————————— ▲▲▲
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const provider = new GoogleAuthProvider();
+
+  window._hrAuth = {
+    signIn: () => signInWithPopup(auth, provider),
+    signOut: () => signOut(auth),
+    onStateChange: (cb) => onAuthStateChanged(auth, cb)
+  };
+
+  // Notify app when Firebase is ready
+  window.dispatchEvent(new Event('firebase-ready'));
+</script>
+
+<style>
+/* ═══════ TOKENS ═══════ */
+:root {
+  --bg:#f7f5f0; --bg2:#efece5; --bg3:#e8e4da;
+  --surface:#fff; --surface2:#faf9f6;
+  --border:rgba(0,0,0,.08); --border2:rgba(0,0,0,.14);
+  --text:#1a1814; --text2:#6b6558; --text3:#9e9888;
+  --accent:#1a3a2a; --accent2:#245038; --accentlight:#e8f0eb;
+  --gold:#c8a84b; --goldbg:#faf6ec; --goldborder:rgba(200,168,75,.3);
+  --red:#c0392b; --redbg:#fdf0ee;
+  --teal:#1a6b5a;
+  --featured:#1a3a2a;
+  --discount:#c0392b;
+  --radius:14px; --radius-sm:8px;
+  --serif:'Instrument Serif',serif;
+  --body:'DM Sans',sans-serif;
+  --shadow:0 2px 20px rgba(0,0,0,.07);
+  --time-buffer:20; /* % buffer — changed from CRM */
+}
+body.dark {
+  --bg:#0f0f13; --bg2:#161619; --bg3:#1e1e24;
+  --surface:#1a1a20; --surface2:#202028;
+  --border:rgba(255,255,255,.07); --border2:rgba(255,255,255,.12);
+  --text:#e8e6e0; --text2:#8a8880; --text3:#5a5855;
+  --accent:#4a9e70; --accent2:#3d8a60; --accentlight:#1a2e22;
+  --gold:#d4a843; --goldbg:#1e1a0e; --goldborder:rgba(212,168,67,.25);
+  --red:#e05555; --redbg:#1e0f0f; --teal:#3ab8a0;
+  --featured:#4a9e70;
+  --shadow:0 2px 20px rgba(0,0,0,.35);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.6;min-height:100vh;transition:background .25s,color .25s;}
+
+/* ═══════ LOGIN SCREEN ═══════ */
+#loginScreen {
+  display:none; position:fixed; inset:0; background:var(--bg);
+  z-index:1000; align-items:center; justify-content:center; flex-direction:column;
+}
+#loginScreen.show { display:flex; }
+.login-card {
+  background:var(--surface); border:1px solid var(--border2);
+  border-radius:24px; padding:3rem 2.5rem; text-align:center;
+  max-width:400px; width:90%; box-shadow:var(--shadow);
+}
+.login-logo { font-family:var(--serif); font-size:2rem; color:var(--accent); margin-bottom:.3rem; }
+.login-tag  { font-size:11px; color:var(--text3); letter-spacing:2px; text-transform:uppercase; margin-bottom:2rem; }
+.login-sub  { font-size:14px; color:var(--text2); margin-bottom:2rem; line-height:1.6; }
+.btn-google {
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  width:100%; background:var(--surface); border:1.5px solid var(--border2);
+  border-radius:var(--radius-sm); padding:13px 20px; cursor:pointer;
+  font-family:var(--body); font-size:15px; font-weight:500; color:var(--text);
+  transition:all .15s; margin-bottom:1rem;
+}
+.btn-google:hover { background:var(--bg2); border-color:var(--accent); }
+.btn-google svg { flex-shrink:0; }
+.login-demo {
+  font-size:12px; color:var(--text3); margin-top:.5rem; cursor:pointer;
+  text-decoration:underline; background:none; border:none; font-family:var(--body);
+}
+.login-demo:hover { color:var(--text2); }
+.login-loading { font-size:13px; color:var(--text3); margin-top:1rem; display:none; }
+.login-loading.show { display:block; }
+
+/* AUTH BAR (user pill in nav) */
+.auth-pill {
+  display:flex; align-items:center; gap:8px;
+  background:var(--bg2); border:1px solid var(--border2);
+  border-radius:20px; padding:4px 12px 4px 4px; cursor:default;
+}
+.auth-avatar {
+  width:28px; height:28px; border-radius:50%; object-fit:cover;
+  background:var(--accent); display:flex; align-items:center; justify-content:center;
+  font-size:12px; color:#fff; font-weight:500; overflow:hidden; flex-shrink:0;
+}
+.auth-avatar img { width:100%; height:100%; object-fit:cover; }
+.auth-name { font-size:12px; color:var(--text2); max-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.btn-signout {
+  background:none; border:none; color:var(--text3); font-size:11px;
+  cursor:pointer; font-family:var(--body); padding:2px 4px; border-radius:4px;
+  transition:color .15s;
+}
+.btn-signout:hover { color:var(--red); }
+
+/* ═══════ NAV ═══════ */
+nav {
+  position:sticky; top:0; z-index:100;
+  background:rgba(247,245,240,.92); backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border2);
+  padding:0 1.5rem; display:flex; align-items:center;
+  justify-content:space-between; height:64px; gap:12px;
+  transition:background .25s;
+}
+body.dark nav { background:rgba(15,15,19,.92); }
+.nav-brand .nav-logo  { font-family:var(--serif); font-size:21px; color:var(--accent); }
+.nav-brand .nav-tag   { font-size:10px; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; margin-top:1px; }
+.nav-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.nav-tabs  { display:flex; gap:3px; }
+.nav-tab   { background:none; border:none; color:var(--text2); font-family:var(--body); font-size:13px; padding:7px 14px; border-radius:20px; cursor:pointer; transition:all .15s; }
+.nav-tab:hover  { background:var(--bg3); color:var(--text); }
+.nav-tab.active { background:var(--accent); color:#fff; }
+.lang-select { background:var(--bg2); border:1px solid var(--border2); border-radius:20px; color:var(--text); font-family:var(--body); font-size:12px; padding:5px 10px; cursor:pointer; outline:none; }
+.dark-toggle { width:38px; height:22px; border-radius:11px; background:var(--bg3); border:1px solid var(--border2); cursor:pointer; position:relative; transition:background .2s; flex-shrink:0; }
+.dark-toggle::after { content:''; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:var(--text3); transition:transform .2s,background .2s; }
+body.dark .dark-toggle { background:var(--accent); }
+body.dark .dark-toggle::after { transform:translateX(16px); background:#fff; }
+
+/* ═══════ VIEWS ═══════ */
+.view { display:none; }
+.view.active { display:block; }
+
+/* ═══════ HERO ═══════ */
+.hero { padding:5rem 2rem 3rem; text-align:center; max-width:800px; margin:0 auto; }
+.hero-eyebrow { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:1.8rem; }
+.hero-line { width:32px; height:1px; background:var(--gold); }
+.hero-eyebrow span { font-size:11px; letter-spacing:2.5px; text-transform:uppercase; color:var(--gold); font-weight:500; }
+.hero h1 { font-family:var(--serif); font-size:clamp(2.4rem,6vw,4.4rem); font-weight:400; line-height:1.06; margin-bottom:1.2rem; }
+.hero h1 em { color:var(--accent); font-style:italic; }
+.hero p { color:var(--text2); font-size:17px; font-weight:300; max-width:500px; margin:0 auto 2.2rem; line-height:1.7; }
+.hero-pills { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:2rem; }
+.pill { background:var(--surface); border:1px solid var(--border2); border-radius:20px; font-size:12px; color:var(--text2); padding:5px 14px; }
+.pill strong { color:var(--accent); font-weight:500; }
+
+/* ═══════ CALC ═══════ */
+.calc-wrap { max-width:720px; margin:0 auto 4rem; padding:0 2rem; }
+.calc-card { background:var(--surface); border:1px solid var(--border2); border-radius:20px; padding:2rem; box-shadow:var(--shadow); }
+.calc-title { font-family:var(--serif); font-size:1.3rem; margin-bottom:1.5rem; }
+.calc-title span { color:var(--text3); font-style:italic; font-size:1rem; margin-left:6px; }
+.form-group { display:flex; flex-direction:column; gap:5px; margin-bottom:1rem; }
+.form-group label { font-size:11px; font-weight:500; color:var(--text3); text-transform:uppercase; letter-spacing:.8px; }
+.form-group input,.form-group select,.form-group textarea {
+  background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-sm);
+  color:var(--text); font-family:var(--body); font-size:15px; padding:11px 14px;
+  outline:none; transition:border-color .15s,background .15s; width:100%;
+}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus { border-color:var(--accent); background:var(--surface); }
+.form-group input::placeholder { color:var(--text3); }
+.form-group textarea { resize:vertical; min-height:75px; }
+.form-2col { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.form-3col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+.form-full { grid-column:1/-1; }
+
+.sur-notice { display:none; background:var(--goldbg); border:1px solid var(--goldborder); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:1rem; font-size:13px; color:var(--gold); gap:10px; align-items:flex-start; }
+.sur-notice.show { display:flex; }
+.sur-notice strong { color:var(--gold); display:block; margin-bottom:2px; }
+
+.btn-calc { width:100%; background:var(--accent); color:#fff; font-family:var(--body); font-size:15px; font-weight:500; border:none; border-radius:var(--radius-sm); padding:14px; cursor:pointer; transition:all .15s; margin-top:.3rem; }
+.btn-calc:hover { background:var(--accent2); }
+
+/* RESULT */
+.result-box { display:none; margin-top:1.2rem; border:1px solid var(--border2); border-radius:var(--radius); overflow:hidden; }
+.result-box.show { display:block; }
+.result-main { background:var(--accent); color:#fff; padding:1.5rem; display:grid; grid-template-columns:1fr auto; align-items:center; gap:1rem; }
+.result-label,.result-time-label { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; opacity:.65; margin-bottom:6px; }
+.result-price { font-family:var(--serif); font-size:3rem; letter-spacing:-1.5px; line-height:1; }
+.result-round { font-size:11px; opacity:.7; margin-top:4px; }
+.result-time-box { text-align:right; }
+.result-time { font-family:var(--serif); font-size:2rem; letter-spacing:-.5px; }
+.result-detail { background:var(--surface2); padding:1rem 1.5rem; display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; }
+.rd-item .rdl { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; }
+.rd-item .rdv { font-size:14px; font-weight:500; margin-top:2px; }
+.map-btn-wrap { display:none; margin-top:10px; }
+.map-btn-wrap.show { display:block; }
+.btn-map { width:100%; background:var(--goldbg); color:var(--gold); border:1px solid var(--goldborder); border-radius:var(--radius-sm); padding:11px; font-family:var(--body); font-size:14px; font-weight:500; cursor:pointer; transition:all .15s; display:flex; align-items:center; justify-content:center; gap:8px; }
+.btn-map:hover { background:var(--bg3); }
+
+/* WAIT */
+.wait-box { background:var(--goldbg); border:1px solid var(--goldborder); border-radius:var(--radius); padding:1.5rem; margin-top:1.2rem; display:none; }
+.wait-title { font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--gold); font-weight:500; margin-bottom:1rem; }
+.wait-controls { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+.wait-label { font-size:14px; color:var(--text2); }
+.wait-input { background:var(--surface); border:1px solid var(--goldborder); border-radius:8px; color:var(--text); font-family:var(--body); font-size:22px; font-weight:500; padding:8px 14px; width:80px; text-align:center; outline:none; }
+.wait-price { font-family:var(--serif); font-size:1.8rem; color:var(--accent); margin-left:auto; }
+.wait-rate { font-size:12px; color:var(--text3); text-align:right; }
+
+/* ═══════ DESTINATIONS GRID ═══════ */
+.section { padding:3rem 2rem; max-width:1100px; margin:0 auto; }
+.section-head { display:flex; align-items:baseline; gap:12px; margin-bottom:1.5rem; }
+.section-head h2 { font-family:var(--serif); font-size:1.5rem; font-weight:400; }
+.section-head p { font-size:13px; color:var(--text3); }
+.dest-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+
+/* DEST CARD — BASE */
+.dest-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); padding:1.2rem; cursor:pointer;
+  transition:all .18s; position:relative; overflow:hidden;
+}
+.dest-card:hover { border-color:var(--accent); box-shadow:0 4px 16px rgba(26,58,42,.1); transform:translateY(-2px); }
+.dest-card.sur { border-left:3px solid var(--gold); }
+
+/* FEATURED */
+.dest-card.featured {
+  border:2px solid var(--featured);
+  box-shadow:0 0 0 4px var(--accentlight);
+}
+.dest-card.featured::before {
+  content:'⭐ Featured';
+  position:absolute; top:0; right:0;
+  background:var(--accent); color:#fff;
+  font-size:10px; font-weight:500; letter-spacing:.5px;
+  padding:3px 10px; border-radius:0 var(--radius) 0 var(--radius-sm);
+}
+body.dark .dest-card.featured::before { background:var(--accent2); }
+
+/* DISCOUNT BADGE — animated */
+.discount-badge {
+  position:absolute; top:10px; left:10px;
+  background:var(--discount); color:#fff;
+  font-size:11px; font-weight:700; padding:3px 9px;
+  border-radius:20px; letter-spacing:.3px;
+  animation:discountPulse 2s ease-in-out infinite;
+  z-index:2;
+}
+.dest-card.featured .discount-badge { top:30px; }
+@keyframes discountPulse {
+  0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(192,57,43,.4); }
+  50%      { transform:scale(1.06); box-shadow:0 0 0 6px rgba(192,57,43,0); }
+}
+.dest-region { font-size:10px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+.dest-name   { font-family:var(--serif); font-size:1.1rem; margin-bottom:2px; }
+.dest-km     { font-size:12px; color:var(--text2); }
+.dest-time   { font-size:12px; color:var(--teal); font-weight:500; margin-top:3px; }
+.dest-price-wrap { margin-top:8px; display:flex; align-items:baseline; gap:7px; flex-wrap:wrap; }
+.dest-price  { font-size:13px; color:var(--accent); font-weight:500; }
+.dest-price-orig { font-size:12px; color:var(--text3); text-decoration:line-through; }
+.dest-roundtrip { font-size:10px; color:var(--gold); margin-top:3px; }
+
+/* ═══════ RESERVE ═══════ */
+.reserve-section { max-width:700px; margin:0 auto; padding:2rem 2rem 6rem; }
+.reserve-section h2 { font-family:var(--serif); font-size:2rem; font-weight:400; margin-bottom:.3rem; }
+.reserve-section>p { color:var(--text2); font-size:14px; margin-bottom:2rem; }
+.btn-submit { width:100%; background:var(--accent); color:#fff; font-family:var(--body); font-size:16px; font-weight:500; border:none; border-radius:var(--radius-sm); padding:16px; cursor:pointer; transition:all .15s; margin-top:.5rem; }
+.btn-submit:hover { background:var(--accent2); }
+.toast { display:none; background:var(--accentlight); border:1px solid rgba(26,107,90,.25); color:var(--teal); padding:14px 18px; border-radius:var(--radius-sm); margin-top:1rem; font-size:14px; }
+.toast.show { display:block; }
+
+/* ═══════ CRM ═══════ */
+.crm-layout { display:grid; grid-template-columns:230px 1fr; min-height:calc(100vh - 64px); }
+.crm-sidebar { background:var(--surface); border-right:1px solid var(--border2); padding:1.5rem 1rem; }
+.crm-brand { font-family:var(--serif); font-size:16px; color:var(--accent); margin-bottom:1.5rem; padding:0 8px; }
+.crm-brand small { display:block; font-family:var(--body); font-size:10px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; margin-top:1px; }
+.crm-nav-label { font-size:10px; font-weight:500; color:var(--text3); text-transform:uppercase; letter-spacing:.8px; padding:0 8px; margin:1rem 0 6px; }
+.crm-nav-item { display:flex; align-items:center; gap:9px; padding:9px 10px; border-radius:var(--radius-sm); cursor:pointer; color:var(--text2); font-size:14px; transition:all .15s; margin-bottom:2px; border:none; background:none; width:100%; text-align:left; font-family:var(--body); }
+.crm-nav-item:hover  { background:var(--bg2); color:var(--text); }
+.crm-nav-item.active { background:var(--accentlight); color:var(--accent); font-weight:500; }
+.crm-icon { width:15px; height:15px; flex-shrink:0; opacity:.7; }
+.crm-main { padding:2rem 2.5rem; background:var(--bg); overflow-y:auto; }
+.crm-section { display:none; }
+.crm-section.active { display:block; }
+.crm-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; }
+.crm-header h2 { font-family:var(--serif); font-size:1.5rem; font-weight:400; }
+.btn-primary { background:var(--accent); color:#fff; font-family:var(--body); font-size:13px; border:none; border-radius:var(--radius-sm); padding:9px 18px; cursor:pointer; transition:all .15s; }
+.btn-primary:hover { background:var(--accent2); }
+.btn-ghost { background:var(--surface); color:var(--text); font-family:var(--body); font-size:13px; border:1px solid var(--border2); border-radius:var(--radius-sm); padding:8px 14px; cursor:pointer; transition:all .15s; }
+.btn-ghost:hover { background:var(--bg2); }
+.btn-danger { background:var(--redbg); color:var(--red); font-family:var(--body); font-size:12px; border:1px solid rgba(192,57,43,.15); border-radius:6px; padding:5px 10px; cursor:pointer; }
+.btn-save { background:var(--accentlight); color:var(--accent); border:1px solid rgba(26,58,42,.2); border-radius:6px; font-size:12px; padding:5px 10px; cursor:pointer; font-family:var(--body); }
+
+/* STATS */
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:2rem; }
+.stat-card  { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.2rem; }
+.stat-label { font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+.stat-value { font-family:var(--serif); font-size:2.2rem; color:var(--accent); }
+.stat-value.gold { color:var(--gold); }
+.stat-value.teal { color:var(--teal); }
+.stat-delta { font-size:12px; color:var(--text3); margin-top:4px; }
+
+/* TABLE */
+.table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
+table  { width:100%; border-collapse:collapse; }
+th     { background:var(--bg2); font-size:11px; font-weight:500; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; padding:10px 14px; text-align:left; border-bottom:1px solid var(--border2); }
+td     { padding:11px 14px; font-size:14px; border-bottom:1px solid var(--border); color:var(--text); vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:var(--surface2); }
+.badge { display:inline-block; font-size:11px; font-weight:500; padding:3px 10px; border-radius:20px; }
+.badge-pendiente  { background:#fdf8ec; color:#8a6a0a;      border:1px solid rgba(200,168,75,.25); }
+.badge-confirmado { background:var(--accentlight); color:var(--accent); border:1px solid rgba(26,58,42,.15); }
+.badge-realizado  { background:#e8f5f0; color:var(--teal);  border:1px solid rgba(26,107,90,.15); }
+.badge-cancelado  { background:var(--redbg); color:var(--red); border:1px solid rgba(192,57,43,.12); }
+
+/* DEST CRM */
+.dest-crm-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; }
+.dest-crm-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.2rem; }
+.dest-crm-card.sur-card { border-top:3px solid var(--gold); }
+.dest-crm-card.feat-card { border-top:3px solid var(--featured); }
+.dest-crm-top  { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:10px; }
+.dest-crm-name { font-family:var(--serif); font-size:1.1rem; }
+.dest-crm-tags { display:flex; gap:5px; flex-wrap:wrap; margin-top:3px; }
+.dest-crm-tag  { font-size:10px; padding:2px 8px; border-radius:10px; }
+.tag-sur  { color:var(--gold);  background:var(--goldbg);    border:1px solid var(--goldborder); }
+.tag-feat { color:var(--accent); background:var(--accentlight); border:1px solid rgba(26,58,42,.2); }
+.tag-disc { color:var(--red);   background:var(--redbg);     border:1px solid rgba(192,57,43,.15); }
+.dest-crm-data { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+.dest-crm-field { background:var(--bg); border-radius:6px; padding:8px 10px; }
+.dest-crm-field .fl { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.4px; }
+.dest-crm-field .fv { font-size:14px; font-weight:500; margin-top:2px; }
+.price-edit { display:flex; align-items:center; gap:6px; }
+.price-edit input { background:var(--bg2); border:1px solid var(--border); border-radius:6px; color:var(--text); font-family:var(--body); font-size:14px; padding:5px 10px; width:100px; outline:none; }
+.dest-crm-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+
+/* TOGGLE */
+.toggle-wrap { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text2); }
+.toggle { width:36px; height:20px; border-radius:10px; background:var(--bg3); border:1px solid var(--border2); cursor:pointer; position:relative; transition:background .2s; flex-shrink:0; }
+.toggle::after { content:''; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--text3); transition:transform .2s,background .2s; }
+.toggle.on { background:var(--accent); }
+.toggle.on::after { transform:translateX(16px); background:#fff; }
+
+/* CONFIG */
+.config-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; margin-bottom:1rem; max-width:580px; }
+.config-card h3 { font-family:var(--serif); font-size:1.1rem; font-weight:400; margin-bottom:1rem; }
+
+/* MODAL */
+.modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:200; align-items:center; justify-content:center; }
+.modal-backdrop.open { display:flex; }
+.modal { background:var(--surface); border:1px solid var(--border2); border-radius:18px; padding:2rem; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; }
+.modal h3 { font-family:var(--serif); font-size:1.3rem; font-weight:400; margin-bottom:1.5rem; }
+.modal-footer { display:flex; gap:8px; justify-content:flex-end; margin-top:1.5rem; }
+.modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.modal-full { grid-column:1/-1; }
+
+/* CHATBOT */
+.chat-bubble { position:fixed; bottom:24px; right:24px; z-index:300; display:none; }
+.chat-bubble.visible { display:block; }
+.chat-btn { width:56px; height:56px; border-radius:50%; background:var(--accent); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 20px rgba(0,0,0,.2); transition:transform .15s; }
+.chat-btn:hover { transform:scale(1.07); }
+.chat-badge { position:absolute; top:-2px; right:-2px; width:18px; height:18px; border-radius:50%; background:#e05555; color:#fff; font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; border:2px solid var(--surface); }
+.chat-window { position:fixed; bottom:90px; right:24px; width:340px; background:var(--surface); border:1px solid var(--border2); border-radius:18px; box-shadow:0 8px 40px rgba(0,0,0,.15); z-index:300; display:none; flex-direction:column; max-height:480px; overflow:hidden; }
+.chat-window.open { display:flex; }
+.chat-header { background:var(--accent); color:#fff; padding:1rem 1.2rem; border-radius:18px 18px 0 0; display:flex; align-items:center; justify-content:space-between; }
+.chat-header-info { display:flex; align-items:center; gap:10px; }
+.chat-avatar2 { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.2); display:flex; align-items:center; justify-content:center; font-size:16px; }
+.chat-name { font-weight:500; font-size:14px; }
+.chat-status { font-size:11px; opacity:.75; }
+.chat-close { background:none; border:none; color:rgba(255,255,255,.8); cursor:pointer; font-size:18px; line-height:1; padding:2px; }
+.chat-messages { flex:1; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:10px; background:var(--bg2); }
+.chat-msg { max-width:85%; padding:9px 13px; border-radius:14px; font-size:13px; line-height:1.5; }
+.chat-msg.bot  { background:var(--surface); border:1px solid var(--border); align-self:flex-start; color:var(--text); border-radius:4px 14px 14px 14px; }
+.chat-msg.user { background:var(--accent); color:#fff; align-self:flex-end; border-radius:14px 14px 4px 14px; }
+.chat-msg a { color:var(--gold); text-decoration:underline; }
+.chat-quickreplies { display:flex; flex-wrap:wrap; gap:6px; padding:8px 1rem; background:var(--surface); border-top:1px solid var(--border); }
+.chat-qr { background:var(--surface2); border:1px solid var(--border2); border-radius:16px; font-size:12px; color:var(--accent); padding:5px 12px; cursor:pointer; font-family:var(--body); transition:all .15s; }
+.chat-qr:hover { background:var(--accentlight); border-color:var(--accent); }
+.chat-input-row { display:flex; gap:8px; padding:.8rem; border-top:1px solid var(--border); background:var(--surface); }
+.chat-input { flex:1; background:var(--bg2); border:1px solid var(--border); border-radius:20px; color:var(--text); font-family:var(--body); font-size:13px; padding:8px 14px; outline:none; }
+.chat-input:focus { border-color:var(--accent); }
+.chat-send { background:var(--accent); color:#fff; border:none; border-radius:50%; width:34px; height:34px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+@media(max-width:768px){
+  .form-2col,.form-3col,.modal-grid,.stats-grid { grid-template-columns:1fr; }
+  .crm-layout { grid-template-columns:1fr; }
+  .crm-sidebar { display:none; }
+  .result-detail { grid-template-columns:1fr 1fr; }
+  .result-main { grid-template-columns:1fr; }
+  .result-time-box { text-align:left; }
+  .nav-right { gap:5px; }
+  .chat-window { width:calc(100vw - 32px); right:16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════ LOGIN SCREEN ════════════ -->
+<div id="loginScreen" class="show">
+  <div class="login-card">
+    <div class="login-logo">HorizonRide</div>
+    <div class="login-tag">Private Transfers · Argentina</div>
+    <p class="login-sub">Sign in to access the booking platform and admin panel.</p>
+
+    <button class="btn-google" onclick="doGoogleLogin()">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.08 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-3.59-13.46-8.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
+      Continue with Google
+    </button>
+
+    <button class="login-demo" onclick="doDemoLogin()">Skip sign-in (demo mode)</button>
+    <div class="login-loading" id="loginLoading">Signing in…</div>
+
+    <p style="font-size:11px;color:var(--text3);margin-top:1.5rem;line-height:1.6;">
+      🔒 Secure authentication via Google.<br>
+      <strong style="color:var(--text2);">To enable real Google login:</strong> configure your Firebase project and replace the <code style="font-size:10px;background:var(--bg2);padding:1px 5px;border-radius:3px;">firebaseConfig</code> values at the top of this file.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════ NAV ════════════ -->
+<nav>
+  <div class="nav-brand">
+    <div class="nav-logo">HorizonRide</div>
+    <div class="nav-tag" data-i18n="tagline">Private transfers · Argentina</div>
+  </div>
+  <div class="nav-right">
+    <select class="lang-select" onchange="setLang(this.value)" id="langSelect">
+      <option value="es">🇦🇷 ES</option>
+      <option value="en" selected>🇬🇧 EN</option>
+      <option value="fr">🇫🇷 FR</option>
+      <option value="de">🇩🇪 DE</option>
+    </select>
+    <button class="dark-toggle" onclick="toggleDark()" title="Dark mode"></button>
+    <div class="auth-pill" id="authPill" style="display:none;">
+      <div class="auth-avatar" id="authAvatar">U</div>
+      <span class="auth-name" id="authName">User</span>
+      <button class="btn-signout" onclick="doSignOut()">Sign out</button>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchView('public',event)" data-i18n="nav_public">Public site</button>
+      <button class="nav-tab" onclick="switchView('crm',event)" data-i18n="nav_crm">CRM Panel</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════ PUBLIC VIEW ════════════ -->
+<div id="view-public" class="view active">
+  <div class="hero">
+    <div class="hero-eyebrow"><div class="hero-line"></div><span data-i18n="hero_eyebrow">Private transfers · Argentina</span><div class="hero-line"></div></div>
+    <h1 data-i18n="hero_title">Your private ride<br>across <em>Argentina</em></h1>
+    <p data-i18n="hero_sub">Comfortable, reliable transfers from Buenos Aires to the coast, Patagonia and beyond.</p>
+    <div class="hero-pills">
+      <div class="pill"><strong data-i18n="pill1a">Door-to-door</strong> <span data-i18n="pill1b">service</span></div>
+      <div class="pill"><span data-i18n="pill2a">Fixed prices,</span> <strong data-i18n="pill2b">no surprises</strong></div>
+      <div class="pill"><strong data-i18n="pill3a">English</strong> <span data-i18n="pill3b">spoken</span></div>
+      <div class="pill"><span data-i18n="pill4a">Cash or</span> <strong data-i18n="pill4b">card</strong></div>
+    </div>
+  </div>
+
+  <div class="calc-wrap">
+    <div class="calc-card">
+      <div class="calc-title" data-i18n="calc_title">Calculate your fare <span data-i18n="calc_sub">— instant estimate</span></div>
+      <div class="form-2col" style="margin-bottom:1rem;">
+        <div class="form-group">
+          <label data-i18n="lbl_from">From</label>
+          <input type="text" id="origen" data-i18n-ph="ph_from" placeholder="e.g. Palermo, Buenos Aires" list="ciudades-list">
+          <datalist id="ciudades-list"></datalist>
+        </div>
+        <div class="form-group">
+          <label data-i18n="lbl_to">To</label>
+          <input type="text" id="destino-input" data-i18n-ph="ph_to" placeholder="e.g. Mar del Plata" oninput="onDestinoChange()" list="destinos-list">
+          <datalist id="destinos-list"></datalist>
+        </div>
+      </div>
+      <div id="sur-notice" class="sur-notice">
+        <span style="font-size:18px;">↕</span>
+        <div><strong data-i18n="sur_title">Round-trip fare applies</strong><span data-i18n="sur_body"> For Patagonia / southern destinations, we charge the round-trip distance since the driver returns to Buenos Aires.</span></div>
+      </div>
+      <div class="form-3col" style="margin-bottom:1rem;">
+        <div class="form-group">
+          <label data-i18n="lbl_pax">Passengers</label>
+          <select id="pasajeros" onchange="calcularPrecio()"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="lbl_luggage">Luggage</label>
+          <select id="equipaje" onchange="calcularPrecio()">
+            <option value="0" data-i18n="lug0">None / hand luggage</option>
+            <option value="1" data-i18n="lug1">Light (1–2 bags)</option>
+            <option value="2" data-i18n="lug2">Heavy / many bags (+15%)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label data-i18n="lbl_schedule">Schedule</label>
+          <select id="turno" onchange="calcularPrecio()">
+            <option value="1" data-i18n="sch_day">Daytime</option>
+            <option value="1.1" data-i18n="sch_night">Night (+10%)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-calc" onclick="calcularPrecio()" data-i18n="btn_calc">Calculate fare →</button>
+      <div class="result-box" id="resultBox">
+        <div class="result-main">
+          <div>
+            <div class="result-label" data-i18n="res_label">Estimated fare</div>
+            <div class="result-price" id="resultPrice">$0</div>
+            <div class="result-round" id="resultRound"></div>
+          </div>
+          <div class="result-time-box">
+            <div class="result-time-label" data-i18n="res_time">Est. arrival time</div>
+            <div class="result-time" id="resultTime">—</div>
+          </div>
+        </div>
+        <div class="result-detail">
+          <div class="rd-item"><div class="rdl" data-i18n="rd_dist">Distance</div><div class="rdv" id="rdKm">—</div></div>
+          <div class="rd-item"><div class="rdl" data-i18n="rd_rate">Rate/km</div><div class="rdv" id="rdRate">—</div></div>
+          <div class="rd-item"><div class="rdl" data-i18n="rd_tolls">Tolls</div><div class="rdv" id="rdPeajes">—</div></div>
+          <div class="rd-item"><div class="rdl" data-i18n="rd_extras">Extras</div><div class="rdv" id="rdExtras">—</div></div>
+        </div>
+      </div>
+      <div class="map-btn-wrap" id="mapBtnWrap">
+        <button class="btn-map" onclick="abrirMapa()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span data-i18n="btn_map">View route on Google Maps</span>
+        </button>
+      </div>
+    </div>
+    <div class="wait-box" id="waitBox">
+      <div class="wait-title" data-i18n="wait_title">Waiting time calculator</div>
+      <div class="wait-controls">
+        <div class="wait-label" data-i18n="wait_label">Hours of waiting at destination:</div>
+        <input class="wait-input" type="number" id="waitHours" value="1" min="0" step="0.5" oninput="calcWait()">
+        <div style="margin-left:auto;text-align:right;">
+          <div class="wait-price" id="waitPrice">$15,000</div>
+          <div class="wait-rate" data-i18n="wait_rate">ARS 15,000 / hour</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <h2 data-i18n="sec_dest">Popular destinations</h2>
+      <p data-i18n="sec_dest_sub">Click to pre-fill the calculator</p>
+    </div>
+    <div class="dest-grid" id="destGrid"></div>
+  </div>
+
+  <div class="reserve-section">
+    <h2 data-i18n="book_title">Book your ride</h2>
+    <p data-i18n="book_sub">Fill in the form and we'll confirm within 2 hours via WhatsApp.</p>
+    <div class="form-2col" style="margin-bottom:1rem;">
+      <div class="form-group"><label data-i18n="lbl_name">Full name</label><input type="text" id="rNombre" data-i18n-ph="ph_name" placeholder="Maria García"></div>
+      <div class="form-group"><label data-i18n="lbl_phone">WhatsApp / Phone</label><input type="tel" id="rTel" placeholder="+54 11 1234-5678"></div>
+    </div>
+    <div class="form-2col" style="margin-bottom:1rem;">
+      <div class="form-group"><label data-i18n="lbl_from">From</label><input type="text" id="rOrigen" data-i18n-ph="ph_from" placeholder="Your hotel or address"></div>
+      <div class="form-group"><label data-i18n="lbl_to">To</label><input type="text" id="rDestino" placeholder="City or address"></div>
+    </div>
+    <div class="form-3col" style="margin-bottom:1rem;">
+      <div class="form-group"><label data-i18n="lbl_date">Date</label><input type="date" id="rFecha"></div>
+      <div class="form-group"><label data-i18n="lbl_time">Pickup time</label><input type="time" id="rHora"></div>
+      <div class="form-group"><label data-i18n="lbl_pax">Passengers</label><select id="rPasajeros"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    </div>
+    <div class="form-group" style="margin-bottom:1rem;">
+      <label data-i18n="lbl_notes">Notes</label>
+      <textarea id="rNotas" data-i18n-ph="ph_notes" placeholder="Luggage, special requests…"></textarea>
+    </div>
+    <button class="btn-submit" onclick="submitReserva()" data-i18n="btn_book">Request booking →</button>
+    <div class="toast" id="toastOk" data-i18n="toast_ok">✓ Booking received! We'll contact you on WhatsApp shortly.</div>
+  </div>
+</div>
+
+<!-- ════════════ CRM VIEW ════════════ -->
+<div id="view-crm" class="view">
+  <div class="crm-layout">
+    <aside class="crm-sidebar">
+      <div class="crm-brand">HorizonRide<small>Admin panel</small></div>
+      <div class="crm-nav-label">Overview</div>
+      <button class="crm-nav-item active" onclick="crmSection('dashboard',this)">
+        <svg class="crm-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor" opacity=".5"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" opacity=".5"/></svg>
+        Dashboard
+      </button>
+      <div class="crm-nav-label">Gestión</div>
+      <button class="crm-nav-item" onclick="crmSection('reservas',this)">
+        <svg class="crm-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="11" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 3V1.5M11 3V1.5M1 6.5h14" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Reservas
+      </button>
+      <button class="crm-nav-item" onclick="crmSection('destinos',this)">
+        <svg class="crm-icon" viewBox="0 0 16 16" fill="none"><path d="M8 1C5.24 1 3 3.24 3 6c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5z" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="6" r="1.5" stroke="currentColor" stroke-width="1.2"/></svg>
+        Destinos y precios
+      </button>
+      <button class="crm-nav-item" onclick="crmSection('clientes',this)">
+        <svg class="crm-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5" r="3" stroke="currentColor" stroke-width="1.2"/><path d="M2 14c0-3.314 2.686-5 6-5s6 1.686 6 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Clientes
+      </button>
+      <div class="crm-nav-label">Sistema</div>
+      <button class="crm-nav-item" onclick="crmSection('config',this)">
+        <svg class="crm-icon" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.22 3.22l1.41 1.41M11.36 11.36l1.41 1.41M3.22 12.78l1.41-1.41M11.36 4.64l1.41-1.41" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Configuración
+      </button>
+    </aside>
+
+    <main class="crm-main">
+
+      <!-- DASHBOARD -->
+      <div class="crm-section active" id="crm-dashboard">
+        <div class="crm-header">
+          <h2>Dashboard</h2>
+          <span style="font-size:13px;color:var(--text3);" id="fechaHoy"></span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Total bookings</div><div class="stat-value" id="statTotal">0</div><div class="stat-delta">all time</div></div>
+          <div class="stat-card"><div class="stat-label">Pending</div><div class="stat-value gold" id="statPend">0</div><div class="stat-delta">to confirm</div></div>
+          <div class="stat-card"><div class="stat-label">Confirmed</div><div class="stat-value teal" id="statConf">0</div><div class="stat-delta">upcoming</div></div>
+          <div class="stat-card"><div class="stat-label">Revenue (est.)</div><div class="stat-value" id="statIngresos">$0</div><div class="stat-delta">excl. cancelled</div></div>
+        </div>
+        <div class="crm-header" style="margin-bottom:1rem;"><h2 style="font-size:1.1rem;">Recent bookings</h2></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Client</th><th>Destination</th><th>Date</th><th>Fare</th><th>Status</th></tr></thead>
+          <tbody id="tbodyDash"></tbody></table>
+        </div>
+      </div>
+
+      <!-- RESERVAS -->
+      <div class="crm-section" id="crm-reservas">
+        <div class="crm-header">
+          <h2>Reservas</h2>
+          <button class="btn-primary" onclick="abrirModalReserva()">+ Nueva reserva</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:1.2rem;flex-wrap:wrap;">
+          <button class="btn-ghost" style="font-size:12px;" onclick="filtrarReservas('all',this)">Todas</button>
+          <button class="btn-ghost" style="font-size:12px;" onclick="filtrarReservas('pendiente',this)">Pendientes</button>
+          <button class="btn-ghost" style="font-size:12px;" onclick="filtrarReservas('confirmado',this)">Confirmadas</button>
+          <button class="btn-ghost" style="font-size:12px;" onclick="filtrarReservas('realizado',this)">Realizadas</button>
+          <button class="btn-ghost" style="font-size:12px;" onclick="filtrarReservas('cancelado',this)">Canceladas</button>
+        </div>
+        <div class="table-wrap" style="overflow-x:auto;">
+          <table><thead><tr><th>Cliente</th><th>Tel</th><th>Origen</th><th>Destino</th><th>Fecha</th><th>Hora</th><th>Pas.</th><th>Precio</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="tbodyReservas"></tbody></table>
+        </div>
+      </div>
+
+      <!-- DESTINOS -->
+      <div class="crm-section" id="crm-destinos">
+        <div class="crm-header">
+          <h2>Destinos y precios</h2>
+          <button class="btn-primary" onclick="abrirModalDestino()">+ Nuevo destino</button>
+        </div>
+        <p style="color:var(--text2);font-size:14px;margin-bottom:1.5rem;">
+          Costa: <strong id="precioCosta" style="color:var(--accent)"></strong> ·
+          Interior: <strong id="precioInterior" style="color:var(--accent)"></strong> ·
+          Buffer tiempo: <strong id="bufferDisplay" style="color:var(--teal)"></strong>
+        </p>
+        <div class="dest-crm-grid" id="destinosCrmGrid"></div>
+      </div>
+
+      <!-- CLIENTES -->
+      <div class="crm-section" id="crm-clientes">
+        <div class="crm-header"><h2>Clientes</h2></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>Name</th><th>Phone</th><th>Trips</th><th>Last destination</th><th>Total spent</th></tr></thead>
+          <tbody id="tbodyClientes"></tbody></table>
+        </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div class="crm-section" id="crm-config">
+        <div class="crm-header"><h2>Configuración</h2></div>
+
+        <div class="config-card">
+          <h3>Tarifas base</h3>
+          <div class="form-2col" style="margin-bottom:1rem;">
+            <div class="form-group"><label>Precio / km — Costa (ARS)</label><input type="number" id="cfgKmCosta" step="50" onchange="guardarConfig()"></div>
+            <div class="form-group"><label>Precio / km — Interior / Sur (ARS)</label><input type="number" id="cfgKmInterior" step="50" onchange="guardarConfig()"></div>
+          </div>
+          <div class="form-2col">
+            <div class="form-group"><label>Recargo equipaje (%)</label><input type="number" id="cfgEquipaje" step="1" onchange="guardarConfig()"></div>
+            <div class="form-group"><label>Recargo nocturno (%)</label><input type="number" id="cfgNocturno" step="1" onchange="guardarConfig()"></div>
+          </div>
+        </div>
+
+        <div class="config-card">
+          <h3>Tiempos de viaje</h3>
+          <div class="form-2col" style="margin-bottom:1rem;">
+            <div class="form-group">
+              <label>Velocidad promedio (km/h)</label>
+              <input type="number" id="cfgVel" step="5" onchange="guardarConfig()">
+            </div>
+            <div class="form-group">
+              <label>Buffer de tiempo mostrado al cliente (%)</label>
+              <input type="number" id="cfgBuffer" step="5" min="0" max="100" onchange="guardarConfig()">
+              <span style="font-size:12px;color:var(--text3);margin-top:4px;">Ej: 20 = se muestra un 20% más que el tiempo real</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="config-card">
+          <h3>Espera y contacto</h3>
+          <div class="form-2col">
+            <div class="form-group"><label>Tarifa espera/hora (ARS)</label><input type="number" id="cfgEspera" step="500" onchange="guardarConfig()"></div>
+            <div class="form-group"><label>WhatsApp (con código de país)</label><input type="tel" id="cfgWA" placeholder="+5491112345678"></div>
+          </div>
+        </div>
+
+        <div class="config-card">
+          <h3>Funcionalidades del sitio</h3>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="toggle-wrap">
+              <button class="toggle on" id="toggleMapa" onclick="toggleFeature('mapa',this)"></button>
+              <span>Mostrar botón de mapa (Google Maps)</span>
+            </div>
+            <div class="toggle-wrap">
+              <button class="toggle on" id="toggleChat" onclick="toggleFeature('chat',this)"></button>
+              <span>Mostrar asistente virtual (chatbot)</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="guardarConfig();showToastCfg()">Guardar cambios</button>
+        <div class="toast" id="toastCfg" style="margin-top:1rem;">✓ Configuración guardada.</div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODAL RESERVA -->
+<div class="modal-backdrop" id="modalReserva">
+  <div class="modal">
+    <h3 id="modalReservaTitulo">Nueva reserva</h3>
+    <div class="modal-grid">
+      <div class="form-group"><label>Nombre</label><input type="text" id="mNombre"></div>
+      <div class="form-group"><label>Teléfono</label><input type="tel" id="mTel"></div>
+      <div class="form-group modal-full"><label>Origen</label><input type="text" id="mOrigen"></div>
+      <div class="form-group modal-full"><label>Destino</label><input type="text" id="mDestino"></div>
+      <div class="form-group"><label>Fecha</label><input type="date" id="mFecha"></div>
+      <div class="form-group"><label>Hora</label><input type="time" id="mHora"></div>
+      <div class="form-group"><label>Pasajeros</label><select id="mPas"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      <div class="form-group"><label>Precio (ARS)</label><input type="number" id="mPrecio" step="1000"></div>
+      <div class="form-group modal-full"><label>Estado</label>
+        <select id="mEstado"><option value="pendiente">Pendiente</option><option value="confirmado">Confirmado</option><option value="realizado">Realizado</option><option value="cancelado">Cancelado</option></select>
+      </div>
+      <div class="form-group modal-full"><label>Notas</label>
+        <textarea id="mNotas" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:var(--body);font-size:14px;padding:10px 14px;width:100%;min-height:60px;resize:vertical;outline:none;"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="cerrarModal('modalReserva')">Cancelar</button>
+      <button class="btn-primary" onclick="guardarReserva()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DESTINO -->
+<div class="modal-backdrop" id="modalDestino">
+  <div class="modal">
+    <h3>Nuevo destino</h3>
+    <div class="modal-grid">
+      <div class="form-group"><label>Ciudad / Lugar</label><input type="text" id="dNombre"></div>
+      <div class="form-group"><label>Provincia</label><input type="text" id="dProvincia"></div>
+      <div class="form-group"><label>Km desde Bs.As.</label><input type="number" id="dKm" step="1"></div>
+      <div class="form-group"><label>Peajes est. (ARS)</label><input type="number" id="dPeajes" step="100"></div>
+      <div class="form-group modal-full"><label>Tipo de ruta</label>
+        <select id="dTipo">
+          <option value="costa">Costa atlántica</option>
+          <option value="interior">Interior / otras provincias</option>
+          <option value="sur">Patagonia / Sur (↕ ida y vuelta)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="cerrarModal('modalDestino')">Cancelar</button>
+      <button class="btn-primary" onclick="guardarDestino()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHATBOT -->
+<div class="chat-bubble" id="chatBubble">
+  <div class="chat-window" id="chatWindow">
+    <div class="chat-header">
+      <div class="chat-header-info">
+        <div class="chat-avatar2">🚗</div>
+        <div>
+          <div class="chat-name">HorizonRide Assistant</div>
+          <div class="chat-status" data-i18n="chat_status">Usually replies in minutes</div>
+        </div>
+      </div>
+      <button class="chat-close" onclick="toggleChatWindow()">✕</button>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-quickreplies" id="chatQR"></div>
+    <div class="chat-input-row">
+      <input class="chat-input" type="text" id="chatInput" data-i18n-ph="chat_ph" placeholder="Type your question…" onkeydown="if(event.key==='Enter')sendChatMsg()">
+      <button class="chat-send" onclick="sendChatMsg()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+  <button class="chat-btn" onclick="toggleChatWindow()">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span class="chat-badge" id="chatBadge" style="display:none;">1</span>
+  </button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   TRANSLATIONS
+═══════════════════════════════════════ */
+const T={
+  es:{tagline:"Transfers privados · Argentina",nav_public:"Sitio público",nav_crm:"Panel CRM",hero_eyebrow:"Transfers privados · Argentina",hero_title:"Tu traslado privado<br>por toda <em>Argentina</em>",hero_sub:"Traslados cómodos desde Buenos Aires a la costa, Patagonia y más.",pill1a:"Puerta a puerta",pill1b:"",pill2a:"Precio fijo,",pill2b:"sin sorpresas",pill3a:"Se habla",pill3b:"inglés",pill4a:"Efectivo o",pill4b:"tarjeta",calc_title:"Calculá tu tarifa",calc_sub:"— estimación instantánea",lbl_from:"Desde",lbl_to:"Hasta",ph_from:"Ej. Palermo, Buenos Aires",ph_to:"Ej. Mar del Plata",lbl_pax:"Pasajeros",lbl_luggage:"Equipaje",lbl_schedule:"Turno",lug0:"Sin equipaje",lug1:"Liviano",lug2:"Grande (+15%)",sch_day:"Diurno",sch_night:"Nocturno (+10%)",btn_calc:"Calcular →",res_label:"Tarifa estimada",res_time:"Tiempo estimado",rd_dist:"Distancia",rd_rate:"Tarifa/km",rd_tolls:"Peajes",rd_extras:"Extras",sur_title:"Se cobra ida y vuelta",sur_body:" Para Patagonia/sur se cobra ida y vuelta porque el conductor regresa a Bs.As.",btn_map:"Ver ruta en Google Maps",wait_title:"Calculadora de espera",wait_label:"Horas de espera en destino:",wait_rate:"ARS 15.000 / hora",sec_dest:"Destinos populares",sec_dest_sub:"Hacé click para precargar la calculadora",book_title:"Reservar viaje",book_sub:"Completá el formulario y te confirmamos en 2 horas por WhatsApp.",lbl_name:"Nombre completo",ph_name:"María García",lbl_phone:"WhatsApp / Teléfono",lbl_date:"Fecha",lbl_time:"Hora de salida",lbl_notes:"Notas",ph_notes:"Ej: 3 valijas grandes…",btn_book:"Solicitar reserva →",toast_ok:"✓ ¡Reserva recibida! Te contactamos pronto.",from_bsas:"desde Bs.As.",roundtrip:"↕ Ida y vuelta",feat_label:"Destacado",disc_label:"% OFF",time_label:"Aprox.",chat_status:"Responde en minutos",chat_ph:"Escribí tu consulta…",chat_welcome:"¡Hola! 👋 Soy el asistente de HorizonRide. ¿En qué te puedo ayudar?",chat_fallback:"No tengo esa info exacta, pero podés consultar por WhatsApp y te respondemos enseguida.",chat_wa:"Contactar por WhatsApp →",qr:["¿Cuánto cuesta ir a Mar del Plata?","¿Cuántos pasajeros entran?","¿Cómo reservo?","¿Aceptan mascotas?","¿Los peajes están incluidos?"]},
+  en:{tagline:"Private transfers · Argentina",nav_public:"Public site",nav_crm:"CRM Panel",hero_eyebrow:"Private transfers · Argentina",hero_title:"Your private ride<br>across <em>Argentina</em>",hero_sub:"Comfortable, reliable transfers from Buenos Aires to the coast, Patagonia and beyond.",pill1a:"Door-to-door",pill1b:"service",pill2a:"Fixed prices,",pill2b:"no surprises",pill3a:"English",pill3b:"spoken",pill4a:"Cash or",pill4b:"card",calc_title:"Calculate your fare",calc_sub:"— instant estimate",lbl_from:"From",lbl_to:"To",ph_from:"e.g. Palermo, Buenos Aires",ph_to:"e.g. Mar del Plata",lbl_pax:"Passengers",lbl_luggage:"Luggage",lbl_schedule:"Schedule",lug0:"None / hand luggage",lug1:"Light (1–2 bags)",lug2:"Heavy / many bags (+15%)",sch_day:"Daytime",sch_night:"Night (+10%)",btn_calc:"Calculate fare →",res_label:"Estimated fare",res_time:"Est. arrival time",rd_dist:"Distance",rd_rate:"Rate/km",rd_tolls:"Tolls",rd_extras:"Extras",sur_title:"Round-trip fare applies",sur_body:" For Patagonia / south, we charge the round-trip distance since the driver returns to Buenos Aires.",btn_map:"View route on Google Maps",wait_title:"Waiting time calculator",wait_label:"Hours of waiting at destination:",wait_rate:"ARS 15,000 / hour",sec_dest:"Popular destinations",sec_dest_sub:"Click to pre-fill the calculator",book_title:"Book your ride",book_sub:"Fill in the form and we'll confirm within 2 hours via WhatsApp.",lbl_name:"Full name",ph_name:"Maria García",lbl_phone:"WhatsApp / Phone",lbl_date:"Date",lbl_time:"Pickup time",lbl_notes:"Notes",ph_notes:"e.g. 3 large suitcases, travelling with a pet…",btn_book:"Request booking →",toast_ok:"✓ Booking received! We'll contact you on WhatsApp shortly.",from_bsas:"from Buenos Aires",roundtrip:"↕ Round-trip fare",feat_label:"Featured",disc_label:"% OFF",time_label:"Approx.",chat_status:"Usually replies in minutes",chat_ph:"Type your question…",chat_welcome:"Hi! 👋 I'm the HorizonRide assistant. How can I help you?",chat_fallback:"I don't have that exact info, but you can ask directly on WhatsApp and we'll get back to you right away.",chat_wa:"Contact via WhatsApp →",qr:["How much is it to Mar del Plata?","How many passengers fit?","How do I book?","Do you accept pets?","Are tolls included?"]},
+  fr:{tagline:"Transferts privés · Argentine",nav_public:"Site public",nav_crm:"Panneau CRM",hero_eyebrow:"Transferts privés · Argentine",hero_title:"Votre transfert privé<br>à travers <em>l'Argentine</em>",hero_sub:"Transferts confortables depuis Buenos Aires vers la côte, la Patagonie et au-delà.",pill1a:"Porte-à-porte",pill1b:"",pill2a:"Prix fixes,",pill2b:"sans surprises",pill3a:"Anglais",pill3b:"parlé",pill4a:"Espèces ou",pill4b:"carte",calc_title:"Calculez votre tarif",calc_sub:"— estimation immédiate",lbl_from:"De",lbl_to:"À",ph_from:"ex. Palermo, Buenos Aires",ph_to:"ex. Mar del Plata",lbl_pax:"Passagers",lbl_luggage:"Bagages",lbl_schedule:"Horaire",lug0:"Aucun / bagage à main",lug1:"Léger",lug2:"Lourd (+15%)",sch_day:"Journée",sch_night:"Nuit (+10%)",btn_calc:"Calculer →",res_label:"Tarif estimé",res_time:"Durée estimée",rd_dist:"Distance",rd_rate:"Tarif/km",rd_tolls:"Péages",rd_extras:"Extras",sur_title:"Aller-retour facturé",sur_body:" Pour la Patagonie, l'aller-retour est facturé car le chauffeur rentre à Buenos Aires.",btn_map:"Voir l'itinéraire sur Google Maps",wait_title:"Calculateur d'attente",wait_label:"Heures d'attente à destination:",wait_rate:"ARS 15 000 / heure",sec_dest:"Destinations populaires",sec_dest_sub:"Cliquez pour pré-remplir",book_title:"Réserver votre trajet",book_sub:"Remplissez le formulaire et nous confirmons sous 2h via WhatsApp.",lbl_name:"Nom complet",ph_name:"Marie García",lbl_phone:"WhatsApp / Téléphone",lbl_date:"Date",lbl_time:"Heure de prise en charge",lbl_notes:"Notes",ph_notes:"ex. 3 grosses valises…",btn_book:"Demander une réservation →",toast_ok:"✓ Réservation reçue ! Nous vous contacterons via WhatsApp.",from_bsas:"depuis Buenos Aires",roundtrip:"↕ Aller-retour",feat_label:"En vedette",disc_label:"% REMISE",time_label:"Environ",chat_status:"Répond en quelques minutes",chat_ph:"Posez votre question…",chat_welcome:"Bonjour! 👋 Je suis l'assistant HorizonRide. Comment puis-je vous aider?",chat_fallback:"Je n'ai pas cette info exacte, mais contactez-nous via WhatsApp.",chat_wa:"Contacter via WhatsApp →",qr:["Prix Mar del Plata?","Combien de passagers?","Comment réserver?","Animaux acceptés?","Péages inclus?"]},
+  de:{tagline:"Private Transfers · Argentinien",nav_public:"Öffentliche Seite",nav_crm:"CRM-Panel",hero_eyebrow:"Private Transfers · Argentinien",hero_title:"Ihr privater Transfer<br>durch <em>Argentinien</em>",hero_sub:"Bequeme Transfers von Buenos Aires zur Küste, Patagonien und darüber hinaus.",pill1a:"Haustür-zu-Haustür",pill1b:"",pill2a:"Festpreise,",pill2b:"keine Überraschungen",pill3a:"Englisch",pill3b:"gesprochen",pill4a:"Bar oder",pill4b:"Karte",calc_title:"Preis berechnen",calc_sub:"— sofortige Schätzung",lbl_from:"Von",lbl_to:"Nach",ph_from:"z.B. Palermo, Buenos Aires",ph_to:"z.B. Mar del Plata",lbl_pax:"Passagiere",lbl_luggage:"Gepäck",lbl_schedule:"Zeit",lug0:"Kein / Handgepäck",lug1:"Leicht",lug2:"Schwer (+15%)",sch_day:"Tagsüber",sch_night:"Nachts (+10%)",btn_calc:"Berechnen →",res_label:"Geschätzter Preis",res_time:"Geschätzte Reisezeit",rd_dist:"Entfernung",rd_rate:"Tarif/km",rd_tolls:"Maut",rd_extras:"Extras",sur_title:"Hin- und Rückfahrt",sur_body:" Für Patagonien wird Hin- und Rückfahrt berechnet, da der Fahrer zurückfährt.",btn_map:"Route auf Google Maps",wait_title:"Wartezeit-Rechner",wait_label:"Wartestunden am Ziel:",wait_rate:"ARS 15.000 / Stunde",sec_dest:"Beliebte Ziele",sec_dest_sub:"Klicken zum Vorausfüllen",book_title:"Fahrt buchen",book_sub:"Formular ausfüllen, Bestätigung binnen 2h per WhatsApp.",lbl_name:"Vollständiger Name",ph_name:"Maria García",lbl_phone:"WhatsApp / Telefon",lbl_date:"Datum",lbl_time:"Abholzeit",lbl_notes:"Hinweise",ph_notes:"z.B. 3 große Koffer…",btn_book:"Buchung anfragen →",toast_ok:"✓ Buchung erhalten! Wir melden uns bald per WhatsApp.",from_bsas:"ab Buenos Aires",roundtrip:"↕ Hin- und Rückfahrt",feat_label:"Empfohlen",disc_label:"% RABATT",time_label:"Ca.",chat_status:"Antwortet in Minuten",chat_ph:"Ihre Frage…",chat_welcome:"Hallo! 👋 Ich bin der HorizonRide Assistent. Wie kann ich helfen?",chat_fallback:"Diese genaue Info habe ich nicht, aber fragen Sie direkt per WhatsApp.",chat_wa:"Kontakt via WhatsApp →",qr:["Preis nach Mar del Plata?","Wie viele Passagiere?","Wie buche ich?","Haustiere erlaubt?","Maut inklusive?"]}
+};
+
+const FAQ={
+  es:[{q:"precio mar del plata|mar del plata",a:"El viaje a Mar del Plata (400 km) cuesta aproximadamente $520.000 ARS para 1 pasajero en horario diurno.",followup:true},{q:"cuántos pasajeros|capacidad",a:"El vehículo tiene capacidad para hasta 4 pasajeros.",followup:false},{q:"cómo reservo|como reservo|reservar",a:"Podés completar el formulario en esta página o contactarnos directamente por WhatsApp.",followup:false},{q:"mascota|animal|perro|gato",a:"Sí, aceptamos mascotas pequeñas. Por favor mencionalo en las notas al reservar.",followup:false},{q:"peajes|incluye peaje",a:"Los peajes están estimados en el precio de la calculadora.",followup:false},{q:"bariloche|sur|patagonia",a:"Para destinos en Patagonia como Bariloche, se cobra tarifa de ida y vuelta porque el conductor debe regresar a Buenos Aires.",followup:false},{q:"pago|forma de pago",a:"Aceptamos efectivo en pesos argentinos y tarjeta de débito/crédito.",followup:false},{q:"espera|tiempo de espera",a:"El tiempo de espera se cobra a $15.000 ARS por hora.",followup:false}],
+  en:[{q:"price mar del plata|cost mar del plata|mar del plata",a:"A trip to Mar del Plata (400 km) costs approximately ARS 520,000 for 1 passenger daytime.",followup:true},{q:"how many passengers|capacity",a:"The vehicle fits up to 4 passengers.",followup:false},{q:"how to book|booking|reserve",a:"Fill in the booking form on this page, or contact us on WhatsApp.",followup:false},{q:"pet|dog|cat|animal",a:"Yes, we accept small pets. Please mention it in the notes when booking.",followup:false},{q:"toll|tolls",a:"Tolls are estimated in the calculator price.",followup:false},{q:"bariloche|patagonia|south",a:"For Patagonia like Bariloche, we charge a round-trip fare since the driver must return to Buenos Aires.",followup:false},{q:"payment|pay|card|cash",a:"We accept cash in Argentine pesos and debit/credit cards.",followup:false},{q:"waiting|wait time",a:"Waiting time is charged at ARS 15,000 per hour.",followup:false}],
+  fr:[{q:"prix mar del plata",a:"Un trajet à Mar del Plata coûte environ 520 000 ARS pour 1 passager en journée.",followup:true},{q:"combien passagers",a:"Le véhicule accueille jusqu'à 4 passagers.",followup:false},{q:"réserver|réservation",a:"Remplissez le formulaire ou contactez-nous sur WhatsApp.",followup:false},{q:"animal|chien|chat",a:"Oui, nous acceptons les petits animaux.",followup:false},{q:"péages",a:"Les péages sont estimés dans le prix.",followup:false},{q:"paiement|payer|carte",a:"Nous acceptons les espèces et cartes bancaires.",followup:false}],
+  de:[{q:"preis mar del plata",a:"Eine Fahrt nach Mar del Plata kostet ca. 520.000 ARS für 1 Passagier tagsüber.",followup:true},{q:"passagiere|kapazität",a:"Das Fahrzeug fasst bis zu 4 Passagiere.",followup:false},{q:"buchen|buchung",a:"Füllen Sie das Formular aus oder kontaktieren Sie uns per WhatsApp.",followup:false},{q:"haustier|hund|katze",a:"Ja, wir akzeptieren kleine Haustiere.",followup:false},{q:"maut",a:"Die Maut ist im Preis geschätzt.",followup:false}]
+};
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let lang='en', darkMode=false, featureMapa=true, featureChat=true;
+let chatOpen=false, chatGreeted=false;
+let currentUser=null;
+let whatsapp='5491112345678';
+let currentDest=null;
+
+let cfg={
+  precioPorKmCosta:1300, precioPorKmInterior:1100,
+  recargoEquipaje:15, recargoNocturno:10,
+  tarifaEspera:15000, velocidadPromedio:100,
+  timeBuffer:20  // % extra shown to client
+};
+
+let destinos=[
+  {id:1,nombre:"Mar del Plata",provincia:"Buenos Aires",km:400,peajes:9000,tipo:"costa",featured:false,discount:0},
+  {id:2,nombre:"Pinamar",provincia:"Buenos Aires",km:360,peajes:7500,tipo:"costa",featured:true,discount:10},
+  {id:3,nombre:"Villa Gesell",provincia:"Buenos Aires",km:370,peajes:7800,tipo:"costa",featured:false,discount:0},
+  {id:4,nombre:"Necochea",provincia:"Buenos Aires",km:490,peajes:10000,tipo:"costa",featured:false,discount:0},
+  {id:5,nombre:"Miramar",provincia:"Buenos Aires",km:440,peajes:9200,tipo:"costa",featured:false,discount:15},
+  {id:6,nombre:"Tandil",provincia:"Buenos Aires",km:350,peajes:6000,tipo:"interior",featured:true,discount:0},
+  {id:7,nombre:"Córdoba",provincia:"Córdoba",km:710,peajes:14000,tipo:"interior",featured:false,discount:0},
+  {id:8,nombre:"Rosario",provincia:"Santa Fe",km:300,peajes:6500,tipo:"interior",featured:false,discount:0},
+  {id:9,nombre:"Mendoza",provincia:"Mendoza",km:1050,peajes:18000,tipo:"interior",featured:false,discount:0},
+  {id:10,nombre:"Bariloche",provincia:"Río Negro",km:1650,peajes:12000,tipo:"sur",featured:true,discount:0},
+  {id:11,nombre:"Puerto Madryn",provincia:"Chubut",km:1380,peajes:11000,tipo:"sur",featured:false,discount:0},
+  {id:12,nombre:"El Calafate",provincia:"Santa Cruz",km:2700,peajes:15000,tipo:"sur",featured:false,discount:0},
+];
+
+let reservas=[
+  {id:1,nombre:"James Miller",tel:"+1 917 555 0142",origen:"Palermo, CABA",destino:"Mar del Plata",fecha:"2025-07-20",hora:"07:00",pasajeros:2,precio:0,estado:"confirmado",notas:""},
+  {id:2,nombre:"Sophie Dupont",tel:"+33 6 12 34 56 78",origen:"Puerto Madero, CABA",destino:"Bariloche",fecha:"2025-07-25",hora:"05:00",pasajeros:2,precio:0,estado:"pendiente",notas:"Round trip confirmed"},
+  {id:3,nombre:"Carlos Gómez",tel:"11 4444-5678",origen:"Belgrano, CABA",destino:"Pinamar",fecha:"2025-07-18",hora:"06:30",pasajeros:4,precio:0,estado:"realizado",notas:"3 bags"},
+];
+reservas.forEach(r=>{const d=destinos.find(x=>x.nombre===r.destino);if(d)r.precio=calcPrecioNum(d,1,0,1);});
+
+/* ═══════════════════════════════════════
+   AUTH
+═══════════════════════════════════════ */
+function showApp(user){
+  currentUser=user;
+  document.getElementById('loginScreen').classList.remove('show');
+  // Update auth pill
+  const pill=document.getElementById('authPill');
+  pill.style.display='flex';
+  document.getElementById('authName').textContent=user.displayName||(user.email||'User').split('@')[0];
+  const av=document.getElementById('authAvatar');
+  if(user.photoURL){
+    av.innerHTML=`<img src="${user.photoURL}" alt="avatar">`;
+  } else {
+    av.textContent=(user.displayName||user.email||'U')[0].toUpperCase();
+  }
+}
+
+function doGoogleLogin(){
+  document.getElementById('loginLoading').classList.add('show');
+  if(window._hrAuth){
+    window._hrAuth.signIn()
+      .then(r=>showApp(r.user))
+      .catch(e=>{
+        document.getElementById('loginLoading').classList.remove('show');
+        alert('Google sign-in failed.\n\nMake sure you have configured the Firebase project.\n\nUsing demo mode instead.');
+        doDemoLogin();
+      });
+  } else {
+    // Firebase not configured yet
+    setTimeout(()=>{
+      document.getElementById('loginLoading').classList.remove('show');
+      alert('Firebase not configured. Using demo mode.\n\nTo enable real Google login, replace the firebaseConfig values at the top of this file with your Firebase project credentials.');
+      doDemoLogin();
+    }, 800);
+  }
+}
+
+function doDemoLogin(){
+  showApp({displayName:'Demo User',email:'demo@horizonride.com',photoURL:null});
+}
+
+function doSignOut(){
+  if(window._hrAuth) window._hrAuth.signOut();
+  currentUser=null;
+  document.getElementById('authPill').style.display='none';
+  document.getElementById('loginScreen').classList.add('show');
+}
+
+// Listen for Firebase auth state
+window.addEventListener('firebase-ready',()=>{
+  window._hrAuth.onStateChange(user=>{
+    if(user && !currentUser) showApp(user);
+  });
+});
+
+/* ═══════════════════════════════════════
+   I18N
+═══════════════════════════════════════ */
+function setLang(l){
+  lang=l;
+  document.getElementById('langSelect').value=l;
+  const t=T[l];
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k=el.getAttribute('data-i18n');
+    if(t[k]!==undefined) el.innerHTML=t[k];
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    const k=el.getAttribute('data-i18n-ph');
+    if(t[k]!==undefined) el.placeholder=t[k];
+  });
+  renderDestGrid();
+}
+
+/* ═══════════════════════════════════════
+   DARK MODE
+═══════════════════════════════════════ */
+function toggleDark(){
+  darkMode=!darkMode;
+  document.body.classList.toggle('dark',darkMode);
+}
+
+/* ═══════════════════════════════════════
+   FEATURES
+═══════════════════════════════════════ */
+function toggleFeature(f,btn){
+  btn.classList.toggle('on');
+  if(f==='mapa'){
+    featureMapa=btn.classList.contains('on');
+    if(!featureMapa) document.getElementById('mapBtnWrap').classList.remove('show');
+    else if(currentDest) document.getElementById('mapBtnWrap').classList.add('show');
+  } else {
+    featureChat=btn.classList.contains('on');
+    document.getElementById('chatBubble').classList.toggle('visible',featureChat);
+  }
+}
+
+/* ═══════════════════════════════════════
+   UTILS
+═══════════════════════════════════════ */
+function fp(n){return '$'+Math.round(n).toLocaleString('es-AR');}
+function getPKm(tipo){return tipo==='costa'?cfg.precioPorKmCosta:cfg.precioPorKmInterior;}
+
+function calcPrecioNum(d,pas,eq,turno){
+  const kmT=d.tipo==='sur'?d.km*2:d.km;
+  const base=kmT*getPKm(d.tipo);
+  const extra=eq==2?base*(cfg.recargoEquipaje/100):0;
+  let price=(base+d.peajes+extra)*parseFloat(turno);
+  if(d.discount>0) price=price*(1-d.discount/100);
+  return price;
+}
+
+function calcTiempoReal(km,tipo){
+  const kmT=tipo==='sur'?km*2:km;
+  return kmT/cfg.velocidadPromedio; // hours
+}
+
+function formatTime(horasReal){
+  const horasMostradas=horasReal*(1+cfg.timeBuffer/100);
+  const h=Math.floor(horasMostradas);
+  const m=Math.round((horasMostradas-h)*60);
+  return h+'h'+(m>0?' '+m+'min':'');
+}
+
+/* ═══════════════════════════════════════
+   CALCULATOR
+═══════════════════════════════════════ */
+function poblarDatalist(){
+  document.getElementById('destinos-list').innerHTML=destinos.map(d=>`<option value="${d.nombre}">`).join('');
+  ['Palermo, Buenos Aires','Belgrano, Buenos Aires','Recoleta, Buenos Aires','Puerto Madero, Buenos Aires','San Telmo, Buenos Aires','Tigre, Buenos Aires','La Plata, Buenos Aires']
+  .forEach(c=>{const o=document.createElement('option');o.value=c;document.getElementById('ciudades-list').appendChild(o);});
+}
+
+function onDestinoChange(){
+  const v=document.getElementById('destino-input').value.trim();
+  const d=destinos.find(x=>x.nombre.toLowerCase()===v.toLowerCase());
+  currentDest=d||null;
+  document.getElementById('sur-notice').classList.toggle('show',!!(d&&d.tipo==='sur'));
+  if(d) calcularPrecio();
+  else { document.getElementById('resultBox').classList.remove('show'); document.getElementById('waitBox').style.display='none'; document.getElementById('mapBtnWrap').classList.remove('show'); }
+}
+
+function calcularPrecio(){
+  const v=document.getElementById('destino-input').value.trim();
+  const d=destinos.find(x=>x.nombre.toLowerCase()===v.toLowerCase());
+  if(!d)return;
+  currentDest=d;
+  const eq=document.getElementById('equipaje').value;
+  const turno=document.getElementById('turno').value;
+  const precio=calcPrecioNum(d,1,eq,turno);
+  const kmT=d.tipo==='sur'?d.km*2:d.km;
+  const base=kmT*getPKm(d.tipo);
+  const extra=eq==2?base*(cfg.recargoEquipaje/100):0;
+  const turnoExtra=parseFloat(turno)>1?base*(parseFloat(turno)-1):0;
+  const t=T[lang];
+
+  // Original price (no discount) for display
+  const precioOriginal=d.discount>0?(precio/(1-d.discount/100)):0;
+
+  document.getElementById('resultPrice').textContent=fp(precio)+(d.discount>0?` <span style="font-size:.9rem;opacity:.7;text-decoration:line-through;">${fp(precioOriginal)}</span>`:'');
+  document.getElementById('resultTime').textContent=t.time_label+' '+formatTime(calcTiempoReal(d.km,d.tipo));
+  document.getElementById('rdKm').textContent=kmT.toLocaleString('es-AR')+' km'+(d.tipo==='sur'?' (r/t)':'');
+  document.getElementById('rdRate').textContent=fp(getPKm(d.tipo))+'/km';
+  document.getElementById('rdPeajes').textContent=fp(d.peajes);
+  document.getElementById('rdExtras').textContent=(extra+turnoExtra)>0?fp(extra+turnoExtra):'—';
+  document.getElementById('resultRound').textContent=d.tipo==='sur'?t.roundtrip:'';
+  document.getElementById('resultBox').classList.add('show');
+  document.getElementById('waitBox').style.display='block';
+  calcWait();
+  if(featureMapa) document.getElementById('mapBtnWrap').classList.add('show');
+}
+
+function calcWait(){
+  const h=parseFloat(document.getElementById('waitHours').value)||0;
+  document.getElementById('waitPrice').textContent=fp(h*cfg.tarifaEspera);
+}
+
+function renderDestGrid(){
+  const t=T[lang];
+  // featured first
+  const sorted=[...destinos].sort((a,b)=>(b.featured?1:0)-(a.featured?1:0));
+  document.getElementById('destGrid').innerHTML=sorted.map(d=>{
+    const precio=calcPrecioNum(d,1,0,1);
+    const tiempoStr=t.time_label+' '+formatTime(calcTiempoReal(d.km,d.tipo));
+    const precioOrig=d.discount>0?(precio/(1-d.discount/100)):0;
+    const discBadge=d.discount>0?`<div class="discount-badge">${d.discount}${t.disc_label}</div>`:'';
+    const rtTag=d.tipo==='sur'?`<div class="dest-roundtrip">${t.roundtrip}</div>`:'';
+    const priceWrap=d.discount>0
+      ?`<div class="dest-price-wrap"><span class="dest-price">${fp(precio)}</span><span class="dest-price-orig">${fp(precioOrig)}</span></div>`
+      :`<div class="dest-price-wrap"><span class="dest-price">${lang==='es'?'Desde':'From'} ${fp(precio)}</span></div>`;
+    return`<div class="dest-card ${d.tipo==='sur'?'sur':''} ${d.featured?'featured':''}" onclick="selDestinoCard(${d.id})">
+      ${discBadge}
+      <div class="dest-region">${d.provincia}</div>
+      <div class="dest-name">${d.nombre}</div>
+      <div class="dest-km">${d.km} km ${t.from_bsas}</div>
+      <div class="dest-time">⏱ ${tiempoStr}</div>
+      ${priceWrap}${rtTag}
+    </div>`;
+  }).join('');
+}
+
+function selDestinoCard(id){
+  const d=destinos.find(x=>x.id===id);
+  if(!d)return;
+  document.getElementById('destino-input').value=d.nombre;
+  currentDest=d;
+  document.getElementById('sur-notice').classList.toggle('show',d.tipo==='sur');
+  calcularPrecio();
+  document.querySelector('.calc-card').scrollIntoView({behavior:'smooth'});
+}
+
+function abrirMapa(){
+  const o=encodeURIComponent((document.getElementById('origen').value.trim()||'Buenos Aires')+', Argentina');
+  const dst=encodeURIComponent(document.getElementById('destino-input').value.trim()+', Argentina');
+  window.open(`https://www.google.com/maps/dir/?api=1&origin=${o}&destination=${dst}&travelmode=driving`,'_blank');
+}
+
+function submitReserva(){
+  const n=document.getElementById('rNombre').value.trim();
+  const tel=document.getElementById('rTel').value.trim();
+  const dest=document.getElementById('rDestino').value.trim();
+  const f=document.getElementById('rFecha').value;
+  if(!n||!tel||!dest||!f){alert(lang==='es'?'Completá los campos requeridos.':'Please fill in all required fields.');return;}
+  const d=destinos.find(x=>x.nombre.toLowerCase()===dest.toLowerCase());
+  reservas.unshift({id:Date.now(),nombre:n,tel,origen:document.getElementById('rOrigen').value||'Buenos Aires',destino:dest,fecha:f,hora:document.getElementById('rHora').value||'—',pasajeros:document.getElementById('rPasajeros').value,precio:d?calcPrecioNum(d,1,0,1):0,estado:'pendiente',notas:document.getElementById('rNotas').value});
+  document.getElementById('toastOk').classList.add('show');
+  setTimeout(()=>document.getElementById('toastOk').classList.remove('show'),5000);
+}
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+function switchView(v,e){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  (e.target||e).classList.add('active');
+  if(v==='crm')renderCRM();
+}
+function crmSection(sec,btn){
+  document.querySelectorAll('.crm-section').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.crm-nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('crm-'+sec).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ═══════════════════════════════════════
+   CRM
+═══════════════════════════════════════ */
+function renderCRM(){renderDashboard();renderTablaReservas('all');renderDestinosCRM();renderClientes();renderConfig();document.getElementById('fechaHoy').textContent=new Date().toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+
+function renderDashboard(){
+  document.getElementById('statTotal').textContent=reservas.length;
+  document.getElementById('statPend').textContent=reservas.filter(r=>r.estado==='pendiente').length;
+  document.getElementById('statConf').textContent=reservas.filter(r=>r.estado==='confirmado').length;
+  document.getElementById('statIngresos').textContent=fp(reservas.filter(r=>r.estado!=='cancelado').reduce((a,r)=>a+r.precio,0));
+  const bc={pendiente:'badge-pendiente',confirmado:'badge-confirmado',realizado:'badge-realizado',cancelado:'badge-cancelado'};
+  document.getElementById('tbodyDash').innerHTML=reservas.slice(0,6).map(r=>`<tr><td>${r.nombre}</td><td>${r.destino}</td><td>${r.fecha||'—'}</td><td>${fp(r.precio)}</td><td><span class="badge ${bc[r.estado]}">${r.estado}</span></td></tr>`).join('');
+}
+
+function filaReserva(r){
+  const bc={pendiente:'badge-pendiente',confirmado:'badge-confirmado',realizado:'badge-realizado',cancelado:'badge-cancelado'};
+  return`<tr><td>${r.nombre}</td><td style="font-size:12px;color:var(--text2)">${r.tel}</td><td style="font-size:12px;color:var(--text2)">${r.origen||'—'}</td><td>${r.destino}</td><td>${r.fecha||'—'}</td><td>${r.hora||'—'}</td><td>${r.pasajeros}</td><td>${fp(r.precio)}</td><td><span class="badge ${bc[r.estado]}">${r.estado}</span></td>
+  <td style="display:flex;gap:4px;flex-wrap:wrap;min-width:175px;">
+    <select onchange="cambiarEstado(${r.id},this.value)" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:11px;padding:4px 6px;outline:none;font-family:var(--body);">
+      <option ${r.estado==='pendiente'?'selected':''} value="pendiente">Pendiente</option>
+      <option ${r.estado==='confirmado'?'selected':''} value="confirmado">Confirmado</option>
+      <option ${r.estado==='realizado'?'selected':''} value="realizado">Realizado</option>
+      <option ${r.estado==='cancelado'?'selected':''} value="cancelado">Cancelado</option>
+    </select>
+    <button class="btn-danger" onclick="eliminarReserva(${r.id})">✕</button>
+  </td></tr>`;
+}
+
+function renderTablaReservas(f){const data=f==='all'?reservas:reservas.filter(r=>r.estado===f);document.getElementById('tbodyReservas').innerHTML=data.map(filaReserva).join('');}
+function filtrarReservas(f,btn){document.querySelectorAll('#crm-reservas .btn-ghost').forEach(b=>b.style.outline='');btn.style.outline='2px solid var(--accent)';renderTablaReservas(f);}
+function cambiarEstado(id,estado){const r=reservas.find(x=>x.id===id);if(r){r.estado=estado;renderDashboard();}}
+function eliminarReserva(id){if(!confirm('¿Eliminar esta reserva?'))return;reservas=reservas.filter(r=>r.id!==id);renderTablaReservas('all');renderDashboard();}
+
+function renderDestinosCRM(){
+  document.getElementById('precioCosta').textContent=fp(cfg.precioPorKmCosta)+'/km';
+  document.getElementById('precioInterior').textContent=fp(cfg.precioPorKmInterior)+'/km';
+  document.getElementById('bufferDisplay').textContent='+'+cfg.timeBuffer+'%';
+  document.getElementById('destinosCrmGrid').innerHTML=destinos.map(d=>{
+    const precio=calcPrecioNum(d,1,0,1);
+    const tiempoReal=calcTiempoReal(d.km,d.tipo);
+    const tiempoMostrado=formatTime(tiempoReal);
+    const tiempoRealStr=(()=>{const h=Math.floor(tiempoReal);const m=Math.round((tiempoReal-h)*60);return h+'h'+(m>0?' '+m+'min':'');})();
+    const esSur=d.tipo==='sur';
+    return`<div class="dest-crm-card ${esSur?'sur-card':''} ${d.featured?'feat-card':''}">
+      <div class="dest-crm-top">
+        <div>
+          <div class="dest-crm-name">${d.nombre}</div>
+          <div class="dest-crm-tags">
+            ${esSur?'<span class="dest-crm-tag tag-sur">↕ ida y vuelta</span>':''}
+            ${d.featured?'<span class="dest-crm-tag tag-feat">⭐ destacado</span>':''}
+            ${d.discount>0?`<span class="dest-crm-tag tag-disc">${d.discount}% desc.</span>`:''}
+          </div>
+        </div>
+        <span style="font-size:12px;color:var(--text3);">${d.provincia}</span>
+      </div>
+      <div class="dest-crm-data">
+        <div class="dest-crm-field"><div class="fl">Km</div><div class="fv">${d.km}${esSur?' (×2)':''}</div></div>
+        <div class="dest-crm-field"><div class="fl">Tipo</div><div class="fv" style="font-size:12px;">${d.tipo}</div></div>
+        <div class="dest-crm-field"><div class="fl">Tiempo real</div><div class="fv" style="color:var(--text2)">${tiempoRealStr}</div></div>
+        <div class="dest-crm-field"><div class="fl">Mostrado al cliente</div><div class="fv" style="color:var(--teal)">${tiempoMostrado}</div></div>
+        <div class="dest-crm-field" style="grid-column:1/-1;">
+          <div class="fl">Precio base (sin desc.)</div><div class="fv">${fp(calcPrecioNum({...d,discount:0},1,0,1))}</div>
+        </div>
+        <div class="dest-crm-field" style="grid-column:1/-1;">
+          <div class="fl">Peajes (ARS)</div>
+          <div class="price-edit"><input type="number" id="pe-${d.id}" value="${d.peajes}" step="500"><button class="btn-save" onclick="ajustarPeajes(${d.id})">Guardar</button></div>
+        </div>
+        <div class="dest-crm-field" style="grid-column:1/-1;">
+          <div class="fl" style="margin-bottom:5px;">Tipo de tarifa</div>
+          <select onchange="cambiarTipo(${d.id},this.value)" style="background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;padding:6px 10px;outline:none;width:100%;font-family:var(--body);">
+            <option value="costa" ${d.tipo==='costa'?'selected':''}>Costa atlántica</option>
+            <option value="interior" ${d.tipo==='interior'?'selected':''}>Interior</option>
+            <option value="sur" ${d.tipo==='sur'?'selected':''}>Patagonia / Sur (↕ ida y vuelta)</option>
+          </select>
+        </div>
+        <div class="dest-crm-field" style="grid-column:1/-1;">
+          <div class="fl" style="margin-bottom:5px;">Descuento (%)</div>
+          <div class="price-edit">
+            <input type="number" id="disc-${d.id}" value="${d.discount}" step="5" min="0" max="80" placeholder="0">
+            <button class="btn-save" onclick="aplicarDescuento(${d.id})">Aplicar</button>
+          </div>
+        </div>
+      </div>
+      <div class="dest-crm-actions">
+        <div class="toggle-wrap" style="flex:1;">
+          <button class="toggle ${d.featured?'on':''}" onclick="toggleFeatured(${d.id},this)"></button>
+          <span style="font-size:12px;">Destacado ⭐</span>
+        </div>
+        <button class="btn-danger" onclick="eliminarDestino(${d.id})">Eliminar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function cambiarTipo(id,tipo){const d=destinos.find(x=>x.id===id);if(d){d.tipo=tipo;renderDestinosCRM();renderDestGrid();}}
+function ajustarPeajes(id){const d=destinos.find(x=>x.id===id);if(d){d.peajes=parseFloat(document.getElementById('pe-'+id).value)||0;renderDestinosCRM();renderDestGrid();}}
+function aplicarDescuento(id){const d=destinos.find(x=>x.id===id);if(d){d.discount=Math.min(80,Math.max(0,parseFloat(document.getElementById('disc-'+id).value)||0));renderDestinosCRM();renderDestGrid();}}
+function toggleFeatured(id,btn){const d=destinos.find(x=>x.id===id);if(d){d.featured=!d.featured;btn.classList.toggle('on',d.featured);renderDestinosCRM();renderDestGrid();}}
+function eliminarDestino(id){if(!confirm('¿Eliminar este destino?'))return;destinos=destinos.filter(d=>d.id!==id);renderDestinosCRM();renderDestGrid();poblarDatalist();}
+
+function renderClientes(){
+  const m={};
+  reservas.forEach(r=>{if(!m[r.tel])m[r.tel]={nombre:r.nombre,tel:r.tel,viajes:0,ultimo:'',total:0};m[r.tel].viajes++;m[r.tel].ultimo=r.destino;if(r.estado!=='cancelado')m[r.tel].total+=r.precio;});
+  document.getElementById('tbodyClientes').innerHTML=Object.values(m).map(c=>`<tr><td>${c.nombre}</td><td style="color:var(--text2)">${c.tel}</td><td>${c.viajes}</td><td>${c.ultimo}</td><td>${fp(c.total)}</td></tr>`).join('');
+}
+
+function renderConfig(){
+  document.getElementById('cfgKmCosta').value=cfg.precioPorKmCosta;
+  document.getElementById('cfgKmInterior').value=cfg.precioPorKmInterior;
+  document.getElementById('cfgEquipaje').value=cfg.recargoEquipaje;
+  document.getElementById('cfgNocturno').value=cfg.recargoNocturno;
+  document.getElementById('cfgEspera').value=cfg.tarifaEspera;
+  document.getElementById('cfgVel').value=cfg.velocidadPromedio;
+  document.getElementById('cfgBuffer').value=cfg.timeBuffer;
+  document.getElementById('cfgWA').value=whatsapp;
+  document.getElementById('toggleMapa').classList.toggle('on',featureMapa);
+  document.getElementById('toggleChat').classList.toggle('on',featureChat);
+}
+
+function guardarConfig(){
+  cfg.precioPorKmCosta=parseFloat(document.getElementById('cfgKmCosta').value)||cfg.precioPorKmCosta;
+  cfg.precioPorKmInterior=parseFloat(document.getElementById('cfgKmInterior').value)||cfg.precioPorKmInterior;
+  cfg.recargoEquipaje=parseFloat(document.getElementById('cfgEquipaje').value)||cfg.recargoEquipaje;
+  cfg.recargoNocturno=parseFloat(document.getElementById('cfgNocturno').value)||cfg.recargoNocturno;
+  cfg.tarifaEspera=parseFloat(document.getElementById('cfgEspera').value)||cfg.tarifaEspera;
+  cfg.velocidadPromedio=parseFloat(document.getElementById('cfgVel').value)||cfg.velocidadPromedio;
+  cfg.timeBuffer=parseFloat(document.getElementById('cfgBuffer').value)||0;
+  whatsapp=document.getElementById('cfgWA').value||whatsapp;
+  renderDestinosCRM();renderDestGrid();
+}
+
+function showToastCfg(){const t=document.getElementById('toastCfg');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+/* MODALS */
+function abrirModalReserva(){['mNombre','mTel','mOrigen','mDestino','mFecha','mHora','mNotas','mPrecio'].forEach(id=>document.getElementById(id).value='');document.getElementById('mEstado').value='pendiente';document.getElementById('modalReservaTitulo').textContent='Nueva reserva';document.getElementById('modalReserva').classList.add('open');}
+function cerrarModal(id){document.getElementById(id).classList.remove('open');}
+function guardarReserva(){
+  const nombre=document.getElementById('mNombre').value.trim();const dest=document.getElementById('mDestino').value.trim();
+  if(!nombre||!dest){alert('Completá nombre y destino.');return;}
+  const d=destinos.find(x=>x.nombre.toLowerCase()===dest.toLowerCase());
+  const precio=document.getElementById('mPrecio').value?parseFloat(document.getElementById('mPrecio').value):(d?calcPrecioNum(d,1,0,1):0);
+  reservas.unshift({id:Date.now(),nombre,tel:document.getElementById('mTel').value,origen:document.getElementById('mOrigen').value||'Buenos Aires',destino:dest,fecha:document.getElementById('mFecha').value,hora:document.getElementById('mHora').value,pasajeros:document.getElementById('mPas').value,precio,estado:document.getElementById('mEstado').value,notas:document.getElementById('mNotas').value});
+  cerrarModal('modalReserva');renderTablaReservas('all');renderDashboard();renderClientes();
+}
+function abrirModalDestino(){['dNombre','dProvincia','dKm','dPeajes'].forEach(id=>document.getElementById(id).value='');document.getElementById('dTipo').value='costa';document.getElementById('modalDestino').classList.add('open');}
+function guardarDestino(){
+  const nombre=document.getElementById('dNombre').value.trim();const km=parseFloat(document.getElementById('dKm').value);
+  if(!nombre||!km){alert('Completá nombre y km.');return;}
+  destinos.push({id:Date.now(),nombre,provincia:document.getElementById('dProvincia').value||'—',km,peajes:parseFloat(document.getElementById('dPeajes').value)||0,tipo:document.getElementById('dTipo').value,featured:false,discount:0});
+  cerrarModal('modalDestino');renderDestinosCRM();renderDestGrid();poblarDatalist();
+}
+document.querySelectorAll('.modal-backdrop').forEach(b=>b.addEventListener('click',e=>{if(e.target===b)b.classList.remove('open');}));
+
+/* ═══════════════════════════════════════
+   CHATBOT
+═══════════════════════════════════════ */
+function toggleChatWindow(){
+  chatOpen=!chatOpen;
+  document.getElementById('chatWindow').classList.toggle('open',chatOpen);
+  document.getElementById('chatBadge').style.display='none';
+  if(chatOpen&&!chatGreeted){chatGreeted=true;setTimeout(()=>{addBotMsg(T[lang].chat_welcome);setTimeout(()=>showQuickReplies(),600);},300);}
+}
+function addBotMsg(text){const msgs=document.getElementById('chatMessages');const div=document.createElement('div');div.className='chat-msg bot';div.innerHTML=text;msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;}
+function addUserMsg(text){const msgs=document.getElementById('chatMessages');const div=document.createElement('div');div.className='chat-msg user';div.textContent=text;msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;}
+function showQuickReplies(items){const qr=document.getElementById('chatQR');const list=items||T[lang].qr;qr.innerHTML=list.map(q=>`<button class="chat-qr" onclick="handleQR(this)">${q}</button>`).join('');}
+function handleQR(btn){const q=btn.textContent;document.getElementById('chatQR').innerHTML='';addUserMsg(q);setTimeout(()=>processMsg(q),400);}
+function sendChatMsg(){const inp=document.getElementById('chatInput');const v=inp.value.trim();if(!v)return;inp.value='';document.getElementById('chatQR').innerHTML='';addUserMsg(v);setTimeout(()=>processMsg(v),400);}
+function processMsg(msg){
+  const lower=msg.toLowerCase();const faqs=FAQ[lang]||FAQ.en;let matched=null;
+  for(const f of faqs){if(f.q.split('|').some(k=>lower.includes(k))){matched=f;break;}}
+  if(matched){addBotMsg(matched.a);if(matched.followup)setTimeout(()=>showQuickReplies(T[lang].qr.slice(1)),500);}
+  else{const waNum=whatsapp.replace(/\D/g,'');const waMsg=encodeURIComponent('Hi! I have a question: '+msg);addBotMsg(T[lang].chat_fallback+`<br><br><a href="https://wa.me/${waNum}?text=${waMsg}" target="_blank">${T[lang].chat_wa}</a>`);}
+}
+setTimeout(()=>{if(!chatOpen&&featureChat){document.getElementById('chatBadge').style.display='flex';}},4000);
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+poblarDatalist();
+setLang('en');
+renderDestGrid();
+document.getElementById('chatBubble').classList.add('visible');
+</script>
+</body>
+</html>
